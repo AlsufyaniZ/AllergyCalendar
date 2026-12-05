@@ -11,7 +11,11 @@
 
 
 
-<!--hub:head--><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700;800&family=Red+Hat+Text:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<!--hub:head--><script>/* hub theme: light or dark, chosen once for every tool (falls back to the device setting) */
+(function(){var t;try{t=localStorage.getItem("hub-theme")}catch(e){}
+if(t!=="light"&&t!=="dark")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";
+var r=document.documentElement;r.setAttribute("data-theme",t);r.style.colorScheme=t})();</script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700;800&family=Red+Hat+Text:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style id="hub-kit">
 /* Allergy/Immunology Hub — shared kit (hub bar, tool tile, footer). Same file in every tool; edit in hub/kit and re-run apply.py. */
 .hb-bar{background:var(--hb-bg,#0b1f4b);box-shadow:0 0 0 100vmax var(--hb-bg,#0b1f4b);transition:background-color .3s,box-shadow .3s;clip-path:inset(0 -100vmax);color:#fff;font:500 14px/1.2 "Red Hat Text",system-ui,sans-serif;position:relative;z-index:1001;-webkit-font-smoothing:antialiased}
@@ -28,6 +32,16 @@
 .hb-nav a[aria-current=page]{color:#fff;border-bottom-color:#fff;font-weight:600}
 .hb-bar a:focus-visible{outline:2px solid #fff;outline-offset:-4px;border-radius:6px}
 @media(max-width:760px){.hb-in{flex-wrap:wrap;padding-top:10px;gap:4px}.hb-nav{margin:0 calc(-1*max(4vw,14px));width:calc(100% + 2*max(4vw,14px));padding:0 6px}.hb-nav a{height:40px;padding:0 10px;font-size:13.5px}}
+
+/* theme switch: one place in every tool, remembered across the hub */
+.hb-theme{all:unset;box-sizing:border-box;flex:none;display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 12px;border-radius:999px;cursor:pointer;
+  color:#fff;font:600 13px/1 "Red Hat Text",system-ui,sans-serif;border:1px solid rgba(255,255,255,.32);white-space:nowrap}
+.hb-theme:hover{background:rgba(255,255,255,.12)}
+.hb-theme:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.hb-theme svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.hb-theme .hb-moon,:root[data-theme=dark] .hb-theme .hb-sun{display:none}:root[data-theme=dark] .hb-theme .hb-moon{display:block}
+.hb-bar .hb-theme{order:3}
+@media(max-width:760px){.hb-bar .hb-theme{order:2;margin-inline-start:auto;height:32px;padding:0 10px}.hb-bar .hb-nav{order:3}.hb-theme span{display:none}}
 
 /* tool tile: the icon each tool carries, in its own colour */
 .hb-tile{flex:none;width:56px;height:56px;border-radius:16px;display:grid;place-items:center;background:#fff;color:var(--tool);box-shadow:0 8px 22px -10px rgba(0,0,0,.55),inset 0 0 0 1px rgba(255,255,255,.6)}
@@ -47,17 +61,80 @@
 
 /* ---- allergycalendar skin ---- */
 :root{--tool:#1f8a5b;--band:#0f3d2a;--hb-bg:#0a2c1e;--brand:#0f3d2a;--ink:#0b1f4b;--ink-2:#4a5a7f;--ink-3:#7a86a8;--line:#d9dfec;--bg:#f4f6fb;--card:#fff;--radius:16px;
-  font-family:"Red Hat Text",system-ui,-apple-system,"Segoe UI",sans-serif}
+  --cell:#eef0f4;--na1:#f1f3f6;--na2:#e6e9ee;--field:#fff;--accent-link:#1d6b5b;font-family:"Red Hat Text",system-ui,-apple-system,"Segoe UI",sans-serif}
+:root[data-theme=dark]{--ink:#e6ece9;--ink-2:#aebbb5;--ink-3:#808f89;--line:#23332d;--bg:#0a1310;--card:#101c18;--brand:#2a7d57;
+  --warn-bg:#2b2410;--warn-ink:#f0c879;--cell:#18241f;--na1:#131d19;--na2:#1b2722;--field:#0d1814;--accent-link:#7fd1b3;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 4px 16px rgba(0,0,0,.3);color-scheme:dark}
 h1,h2,h3,.brand strong{font-family:"Red Hat Display",system-ui,-apple-system,"Segoe UI",sans-serif}
-.top{padding-block:12px}
+a{color:var(--accent-link)}
+.top{padding-block:12px;background:#0f3d2a}
 .brand .hb-tile{display:grid;width:42px;height:42px;border-radius:12px}.brand .hb-tile svg{width:30px;height:30px;color:var(--tool)}
 .brand strong{font-size:18px;font-weight:800}
 @media(max-width:520px){.brand strong{font-size:15px;line-height:1.1}.brand .hb-tile{width:36px;height:36px}.brand .hb-tile svg{width:26px;height:26px}}
-@media(min-width:980px){#view-map{height:calc(100vh - 66px - 41px - 48px)}}
+
+/* desktop: an app shell — the page itself never scrolls; the map column and the panel scroll on their own */
+@media(min-width:980px){
+  html,body{height:100%}
+  body{height:100vh;height:100dvh;min-height:0;overflow:hidden}
+  main{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+  #view-map{height:100%}
+  .mapcol,.panel{overscroll-behavior:contain}
+  .hb-foot{display:none}
+  .foot{flex:none}
+}
+
+/* month cells: click to pick the month, hover for the value and its measure */
+.strip .c,.zgrid .c,.mhead span[data-m],.zg-m[data-m]{cursor:pointer}
+.strip .c,.zgrid .c{background:var(--cell)}
+.strip .c.na,.zgrid .c.na{background:repeating-linear-gradient(135deg,var(--na1) 0 4px,var(--na2) 4px 8px)}
+.strip .c:hover,.zgrid .c:hover{outline:2px solid var(--ink-3);outline-offset:1px;z-index:1}
+.strip .c.cur:hover,.zgrid .c.cur:hover{outline-color:var(--brand)}
+.mhead span[data-m]:hover:not(.cur),.zg-m[data-m]:hover:not(.cur){background:var(--cell);color:var(--ink)}
+.ctip{position:fixed;z-index:3000;max-width:300px;padding:7px 11px;border-radius:9px;background:#0b1f4b;color:#fff;font:500 12.5px/1.35 "Red Hat Text",system-ui,-apple-system,"Segoe UI",sans-serif;pointer-events:none;box-shadow:0 10px 24px -10px rgba(0,0,0,.5)}
+.ctip[hidden]{display:none}
+:root[data-theme=dark] .ctip{background:#e8ecf7;color:#0b1f4b}
+
+/* night */
+:root[data-theme=dark] body{background:var(--bg);color:var(--ink)}
+:root[data-theme=dark] :is(.picker select,#q,.search,.scope,.mmode,.zchip,.qres,.now li a){background-color:var(--field);color:var(--ink);border-color:var(--line)}
+:root[data-theme=dark] #q{border-color:var(--line)}
+:root[data-theme=dark] .geomap{background:#0f2028}
+:root[data-theme=dark] .mapcol{background:#0c181d}
+:root[data-theme=dark] .sea-bg{fill:#10252f}
+:root[data-theme=dark] .nb{fill:#1a2522;stroke:#0a1310}
+:root[data-theme=dark] .prov{stroke:#0a1310}
+:root[data-theme=dark] .prov.nodata{fill:#1c2623}
+:root[data-theme=dark] .zone{fill:color-mix(in srgb,var(--zc) 34%,#141e1b)}
+:root[data-theme=dark] .zone:hover{fill:color-mix(in srgb,var(--zc) 52%,#141e1b)}
+:root[data-theme=dark] .zone.on{fill:color-mix(in srgb,var(--zc) 75%,#141e1b)}
+:root[data-theme=dark] .border{stroke:#8fa39b}
+:root[data-theme=dark] .sealbl{fill:#6f93ab}
+:root[data-theme=dark] .pt .dot{fill:#0a1310;stroke:#e6ece9}
+:root[data-theme=dark] .pt.inscope .dot{stroke:#0a1310}
+:root[data-theme=dark] .pt.sel .dot{stroke:#fff}
+:root[data-theme=dark] .pt .lbl{fill:#e6ece9;stroke:rgba(5,10,8,.85)}
+:root[data-theme=dark] .pt.sel .lbl{fill:#fff}
+:root[data-theme=dark] .geomap.heatmode .zone{stroke:rgba(0,0,0,.45)}
+:root[data-theme=dark] .geomap.heatmode .zone.on,:root[data-theme=dark] .zone.on{stroke:#fff}
+:root[data-theme=dark] .zchip.on{background:color-mix(in srgb,var(--zc) 18%,var(--field))}
+:root[data-theme=dark] .strip .c{color:rgba(255,255,255,.88)}
+:root[data-theme=dark] details.row>summary:hover{background:#13211c}
+:root[data-theme=dark] :is(.badge,.caveat,.cross .use){background:#16251f;color:var(--ink-2)}
+:root[data-theme=dark] .badge.conf{background:#3a1a26;color:#f4a3bf}
+:root[data-theme=dark] .bar .track{background:#1b2924}
+:root[data-theme=dark] .subrows{background:#0d1814;border-left-color:var(--line)}
+:root[data-theme=dark] .qitem{border-bottom-color:var(--line)}
+:root[data-theme=dark] :is(.qitem.cur,.qitem:hover){background:#16251f}
+:root[data-theme=dark] .arn{color:#d8c08f}
+:root[data-theme=dark] .note b{color:#f7d690}
+:root[data-theme=dark] :is(.footlinks a,.report){color:#e3b45c}
+:root[data-theme=dark] .heatkey .hk-na,:root[data-theme=dark] .zchip.nodatakey i{background:repeating-linear-gradient(45deg,#1c2623 0 3px,#2c3833 3px 5px);border-color:#2c3833}
+:root[data-theme=dark] .heatkey i{border-color:rgba(255,255,255,.12)}
 </style><!--/hub:head-->
 </head>
 <body>
-<!--hub:bar--><div class="hb-bar" role="navigation" aria-label="Allergy/Immunology Hub"><div class="hb-in"><a class="hb-home" href="https://alsufyaniz.github.io/hub/"><i></i>Allergy/Immunology Hub</a><div class="hb-nav"><a href="https://alsufyaniz.github.io/IUIS/" style="--hc:#8b97ff"><b></b>IEI Finder</a><a href="https://alsufyaniz.github.io/lab/" style="--hc:#3cc6cf"><b></b>Lab Values</a><a href="https://alsufyaniz.github.io/AllergyCalendar/" style="--hc:#4fd18f" aria-current="page"><b></b>Allergen Calendar</a><a href="https://alsufyaniz.github.io/biologicals/" style="--hc:#f2a172"><b></b>Biologics Dosing</a><a href="https://alsufyaniz.github.io/AI/" style="--hc:#ff4d8d"><b></b>Progress Note</a></div></div></div><script>{const n=document.querySelector(".hb-nav"),a=n&&n.querySelector("[aria-current]");if(a&&n.scrollWidth>n.clientWidth)n.scrollLeft=a.offsetLeft-(n.clientWidth-a.offsetWidth)/2}</script><!--/hub:bar-->
+<!--hub:bar--><div class="hb-bar" role="navigation" aria-label="Allergy/Immunology Hub"><div class="hb-in"><a class="hb-home" href="https://alsufyaniz.github.io/hub/"><i></i>Allergy/Immunology Hub</a><div class="hb-nav"><a href="https://alsufyaniz.github.io/IUIS/" style="--hc:#8b97ff"><b></b>IEI Finder</a><a href="https://alsufyaniz.github.io/lab/" style="--hc:#3cc6cf"><b></b>Lab Values</a><a href="https://alsufyaniz.github.io/AllergyCalendar/" style="--hc:#4fd18f" aria-current="page"><b></b>Allergen Calendar</a><a href="https://alsufyaniz.github.io/biologicals/" style="--hc:#f2a172"><b></b>Biologics Dosing</a><a href="https://alsufyaniz.github.io/AI/" style="--hc:#ff4d8d"><b></b>Progress Note</a></div><button class="hb-theme" type="button" aria-label="Switch light or dark theme"><svg class="hb-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg class="hb-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><span class="hb-tl">Dark</span></button></div></div><script>{const n=document.querySelector(".hb-nav"),a=n&&n.querySelector("[aria-current]");if(a&&n.scrollWidth>n.clientWidth)n.scrollLeft=a.offsetLeft-(n.clientWidth-a.offsetWidth)/2;const r=document.documentElement,b=document.querySelector(".hb-theme"),l=b.querySelector(".hb-tl");const show=()=>{const d=r.getAttribute("data-theme")==="dark";l.textContent=d?"Light":"Dark";b.setAttribute("aria-label",d?"Switch to light theme":"Switch to dark theme")};show();b.addEventListener("click",()=>{const t=r.getAttribute("data-theme")==="dark"?"light":"dark";r.setAttribute("data-theme",t);r.style.colorScheme=t;try{localStorage.setItem("hub-theme",t)}catch(e){}show();window.dispatchEvent(new CustomEvent("hubtheme",{detail:t}))})}</script><!--/hub:bar-->
+
 
 
 
@@ -107,6 +184,7 @@ h1,h2,h3,.brand strong{font-family:"Red Hat Display",system-ui,-apple-system,"Se
 <script src="data/geo.js"></script>
 <script src="data/cross.js"></script>
 <script src="js/app.js"></script>
+
 
 
 

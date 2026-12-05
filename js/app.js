@@ -72,6 +72,21 @@
     return "";
   }
   const hasMonths = r => r.v.some(x => x != null);
+  const LVL = ["none", "low", "moderate", "high", "peak"];
+  const CLASS_RANGE = { "+": "1–10", "++": "11–25", "+++": "26–50", "++++": ">50" };
+  /* hover text for one month cell: the value with the measure the study used */
+  function measureTip(r, i) {
+    const x = r.v[i], mon = MFULL[i], m = String(r.m || "");
+    if (x == null) return mon + ": not reported";
+    if (r.m === "Class" && CLASS_RANGE[x]) return `${mon}: class ${x} (${CLASS_RANGE[x]} grains/m³)`;
+    if (typeof x === "number") {
+      const v = cellText(r, i);
+      if (/^%/.test(m)) return `${mon}: ${v}${m}`;
+      if (/^share/i.test(m)) return `${mon}: ${v}% — ${m.toLowerCase()}`;
+      return `${mon}: ${v} — ${m.charAt(0).toLowerCase() + m.slice(1)}`;
+    }
+    return `${mon}: ${x}${m ? " (" + m.toLowerCase() + ")" : ""}`;
+  }
 
   /* ---------- Arabic names ---------- */
   const NAMES = window.NAMES || [], NSRC = window.NAME_SOURCES || {};
@@ -400,14 +415,14 @@
       return zr.length ? { z, zr } : null;
     }).filter(Boolean);
     if (!zrows.length) return "";
-    let h = `<div class="zgrid"><div class="zg-h"></div>${M.map((m, i) => `<div class="zg-m${i === state.month ? " cur" : ""}">${m[0]}<span class="m2">${m.slice(1)}</span></div>`).join("")}`;
+    let h = `<div class="zgrid"><div class="zg-h"></div>${M.map((m, i) => `<div class="zg-m${i === state.month ? " cur" : ""}" data-m="${i}" data-tip="Show ${MFULL[i]}">${m[0]}<span class="m2">${m.slice(1)}</span></div>`).join("")}`;
     zrows.forEach(({ z, zr }) => {
       h += `<a class="zg-z" href="#/zone/${z.id}"><i style="background:${z.color}"></i>${esc(z.name)}</a>` + M.map((m, i) => {
         const ls = zr.map(r => level(r, i)).filter(l => l != null);
         const cur = i === state.month ? " cur" : "";
-        if (!ls.length) return `<span class="c na${cur}" title="${m}: not reported"></span>`;
+        if (!ls.length) return `<span class="c na${cur}" data-m="${i}" data-tip="${MFULL[i]}: not reported"></span>`;
         const l = Math.max(...ls);
-        return `<span class="c l${l}${cur}" style="background:rgba(${g.rgb},${ALPHA[l]})" title="${esc(z.name)}, ${m}: highest level ${l}/4"></span>`;
+        return `<span class="c l${l}${cur}" style="background:rgba(${g.rgb},${ALPHA[l]})" data-m="${i}" data-tip="${esc(z.name)}, ${MFULL[i]}: ${LVL[l]} (level ${l} of 4)"></span>`;
       }).join("");
     });
     return h + "</div>";
@@ -527,7 +542,7 @@
       if (!gr.length) return;
       gr.sort((a, b) => (hasMonths(b) - hasMonths(a)));
       h += `<div class="cal"><h3><i style="background:rgb(${g.rgb})"></i>${g.name}</h3>`;
-      h += `<div class="mhead" aria-hidden="true">${M.map((m, i) => `<span class="${i === state.month ? "cur" : ""}">${m[0]}<span class="m2">${m.slice(1)}</span></span>`).join("")}</div>`;
+      h += `<div class="mhead">${M.map((m, i) => `<span class="${i === state.month ? "cur" : ""}" data-m="${i}" data-tip="Show ${MFULL[i]}">${m[0]}<span class="m2">${m.slice(1)}</span></span>`).join("")}</div>`;
       if (!multi()) gr.forEach(r => { h += renderRow(r, g); });
       else {
         const byKey = new Map();
@@ -558,9 +573,9 @@
       strip = `<div class="strip combo" role="img" aria-label="Highest level reported by any study, by month">` + M.map((m, i) => {
         const ls = withMonths.map(r => level(r, i)).filter(l => l != null);
         const cur = i === state.month ? " cur" : "";
-        if (!ls.length) return `<span class="c na${cur}" title="${m}: not reported"></span>`;
+        if (!ls.length) return `<span class="c na${cur}" data-m="${i}" data-tip="${MFULL[i]}: not reported"></span>`;
         const l = Math.max(...ls);
-        return `<span class="c l${l}${cur}" style="background:rgba(${g.rgb},${ALPHA[l] || 0.06})" title="${m}: highest level ${l}/4 across ${ls.length} record(s)"></span>`;
+        return `<span class="c l${l}${cur}" style="background:rgba(${g.rgb},${ALPHA[l] || 0.06})" data-m="${i}" data-tip="${MFULL[i]}: ${LVL[l]} — highest level (${l} of 4) across ${ls.length} record${ls.length > 1 ? "s" : ""}"></span>`;
       }).join("") + "</div>";
     }
     return `<details class="row pcard"><summary>
@@ -581,9 +596,9 @@
         r.v.map((x, i) => {
           const l = level(r, i);
           const cur = i === state.month ? " cur" : "";
-          if (l == null) return `<span class="c na${cur}" title="${M[i]}: not reported"></span>`;
+          if (l == null) return `<span class="c na${cur}" data-m="${i}" data-tip="${MFULL[i]}: not reported"></span>`;
           const txt = cellText(r, i) || (typeof x === "string" && !/^\++$/.test(x) ? "" : "");
-          return `<span class="c l${l}${cur}" style="background:rgba(${g.rgb},${ALPHA[l] || 0.06})" title="${M[i]}: ${esc(x)}">${esc(txt)}</span>`;
+          return `<span class="c l${l}${cur}" style="background:rgba(${g.rgb},${ALPHA[l] || 0.06})" data-m="${i}" data-tip="${esc(measureTip(r, i))}">${esc(txt)}</span>`;
         }).join("") + "</div>";
     } else {
       body = `<div class="textonly">${esc(r.pk)}</div>`;
@@ -757,6 +772,35 @@
   }
 
   /* ---------- events ---------- */
+  /* month cells and month headings: click picks that month; hover shows the measure */
+  function keepPanel(fn) {
+    const panel = $("#panel"), open = [...panel.querySelectorAll("details[open]")].map(d => d.id || d.querySelector(".tx")?.textContent);
+    const top = panel.scrollTop, mc = $(".mapcol") ? $(".mapcol").scrollTop : 0, wy = window.scrollY;
+    fn();
+    panel.querySelectorAll("details").forEach(d => { if (open.includes(d.id || d.querySelector(".tx")?.textContent)) d.open = true; });
+    panel.scrollTop = top; if ($(".mapcol")) $(".mapcol").scrollTop = mc; window.scrollTo(0, wy);
+  }
+  document.addEventListener("click", e => {
+    const c = e.target.closest && e.target.closest("#panel [data-m]");
+    if (!c) return;
+    e.preventDefault(); e.stopPropagation(); hideTip();
+    const m = +c.dataset.m;
+    if (m === state.month) return;
+    stopPlay(); keepPanel(() => setMonth(m));
+  }, true);
+  const tip = document.createElement("div"); tip.className = "ctip"; tip.setAttribute("role", "tooltip"); tip.hidden = true; document.body.appendChild(tip);
+  function hideTip() { tip.hidden = true; }
+  document.addEventListener("pointerover", e => {
+    const c = e.target.closest && e.target.closest("[data-tip]");
+    if (!c || e.pointerType === "touch") { if (!c) hideTip(); return; }
+    tip.textContent = c.dataset.tip; tip.hidden = false;
+    const b = c.getBoundingClientRect(), tw = tip.offsetWidth, th = tip.offsetHeight;
+    let x = b.left + b.width / 2 - tw / 2; x = Math.max(8, Math.min(x, innerWidth - tw - 8));
+    let y = b.top - th - 8; if (y < 8) y = b.bottom + 8;
+    tip.style.left = x + "px"; tip.style.top = y + "px";
+  });
+  document.addEventListener("scroll", hideTip, true);
+
   document.addEventListener("click", e => {
     const t = e.target.closest("[data-tab],[data-scope],[data-open]");
     if (!t) return;
