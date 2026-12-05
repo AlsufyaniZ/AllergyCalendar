@@ -66,6 +66,45 @@
   }
   const hasMonths = r => r.v.some(x => x != null);
 
+  /* ---------- Arabic names ---------- */
+  const NAMES = window.NAMES || [], NSRC = window.NAME_SOURCES || {};
+  function namesFor(text) {
+    let found = NAMES.map(n => { const m = String(text).match(n.re); return m ? { n, i: m.index } : null; })
+      .filter(Boolean).sort((a, b) => a.i - b.i).map(x => x.n);
+    const ids = new Set(found.map(n => n.id));
+    if (ids.has("cynodon")) found = found.filter(n => n.id !== "grass");
+    if (ids.has("chenopodium")) found = found.filter(n => n.id !== "chenofam");
+    if (ids.has("juniperus")) found = found.filter(n => n.id !== "cupressaceae");
+    return found;
+  }
+  function arWords(n) {
+    const w = [];
+    if (n.ar) w.push(n.ar);
+    n.local.forEach(l => { const t = l.ar || l.lat; if (t && !w.includes(t)) w.push(t); });
+    return w;
+  }
+  function arLine(text, max) {
+    const words = [];
+    namesFor(text).forEach(n => arWords(n).forEach(w => { if (!words.includes(w)) words.push(w); }));
+    if (!words.length) return "";
+    const shown = words.slice(0, max || 5);
+    return `<div class="arn" lang="ar" dir="rtl">${shown.map(esc).join(" · ")}${words.length > shown.length ? " …" : ""}</div>`;
+  }
+  function srcLink(key) {
+    const s = NSRC[key]; if (!s) return "";
+    return `<a href="${s.url}" target="_blank" rel="noopener">${esc(s.cite)}</a>`;
+  }
+  function arDetail(text) {
+    const ns = namesFor(text);
+    if (!ns.length) return "";
+    return ns.map(n => {
+      let h = `<div class="nm"><b>${esc(n.sci)}</b>`;
+      if (n.ar) h += ` — <span lang="ar" dir="rtl">${esc(n.ar)}</span> <span class="gen">(general Arabic name)</span>`;
+      if (n.local.length) h += "<ul>" + n.local.map(l => `<li><span lang="ar" dir="rtl" class="arw">${esc(l.ar || "")}</span>${l.lat ? ` <i>${esc(l.lat)}</i>` : ""} · ${esc(l.where)} · ${srcLink(l.src)}${l.note ? ` <span class="gen">${esc(l.note)}</span>` : ""}</li>`).join("") + "</ul>";
+      return h + "</div>";
+    }).join("");
+  }
+
   /* ---------- selection ---------- */
   function currentPlaces() {
     if (state.kind === "zone") return placesInZone(state.id).map(p => p.id);
@@ -75,41 +114,39 @@
   function currentZone() { return state.kind === "zone" ? state.id : placeById[state.id].zone; }
   const multi = () => state.kind === "zone" || state.scope === "zone";
 
-  /* ---------- map ---------- */
-  let map, markers = {};
+  /* ---------- schematic map ---------- */
+  const AREA = { north: "north", redsea: "redsea", westhigh: "westh", swhigh: "swh", jizan: "jizan", central: "central", gulf: "gulf", uaeinland: "uae", oman: "oman" };
   function initMap() {
-    map = L.map("map", { zoomControl: true, attributionControl: true, scrollWheelZoom: false, tap: true });
-    L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
-      maxZoom: 10, minZoom: 4,
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'
-    }).addTo(map);
-    const pts = [];
-    PLACES.forEach(p => {
-      if (!p.ll || !hasData(p.id)) return;
-      const z = zoneById[p.zone];
-      const icon = L.divIcon({ className: "", html: `<div class="pin" style="background:${z.color}"></div>`, iconSize: [16, 16], iconAnchor: [8, 8] });
-      const m = L.marker(p.ll, { icon, title: p.name, keyboard: true, alt: p.name }).addTo(map);
-      m.bindTooltip(p.name, { direction: "right", offset: [8, 0], className: "lbl" });
-      m.on("click", () => { go("#/place/" + p.id); scrollPanelOnMobile(); });
-      markers[p.id] = m; pts.push(p.ll);
+    const el = $("#map");
+    el.className = "schema";
+    el.setAttribute("role", "navigation");
+    el.setAttribute("aria-label", "Schematic map of Saudi Arabia and the Gulf. Choose a zone or a city.");
+    let h = `<div class="sea sea-red" aria-hidden="true"><span>Red Sea · البحر الأحمر</span></div>`;
+    ZONES.forEach(z => {
+      const cities = placesInZone(z.id).filter(p => hasData(p.id) && p.ll);
+      h += `<section class="tile" data-zone="${z.id}" style="grid-area:${AREA[z.id]};--zc:${z.color}">
+        <button class="th" data-z="${z.id}" aria-label="Zone: ${esc(z.name)}"><span class="en">${esc(z.name)}</span><span class="ar" lang="ar" dir="rtl">${esc(z.ar)}</span></button>
+        <div class="cities">${cities.map(p => `<button class="city" data-p="${p.id}" title="${esc(p.ar)}">${esc(p.name.replace(" / Dhahran", ""))}</button>`).join("")}</div>
+      </section>`;
     });
-    map.fitBounds(pts, { padding: [20, 20] });
-    map.on("zoomend", () => { labelAll = map.getZoom() >= 7; updateMarkers(); });
-    map.on("focus", () => map.scrollWheelZoom.enable());
-    map.on("blur", () => map.scrollWheelZoom.disable());
+    h += `<div class="gulfsea" aria-hidden="true">Arabian Gulf · الخليج العربي ↗</div>`;
+    el.innerHTML = h;
+    el.addEventListener("click", e => {
+      const c = e.target.closest(".city"), z = e.target.closest(".th");
+      if (c) { go("#/place/" + c.dataset.p); scrollPanelOnMobile(); }
+      else if (z) { go("#/zone/" + z.dataset.z); scrollPanelOnMobile(); }
+    });
   }
-  let labelAll = false;
   function updateMarkers() {
-    const sel = new Set(state.kind === "place" ? [state.id] : []);
     const zone = currentZone();
-    Object.entries(markers).forEach(([id, m]) => {
-      const p = placeById[id], z = zoneById[p.zone];
-      const on = sel.has(id), inZone = p.zone === zone;
-      const size = on ? 24 : 16;
-      m.setIcon(L.divIcon({ className: "", html: `<div class="pin${on ? " sel" : ""}" style="background:${z.color};opacity:${inZone ? 1 : 0.55}"></div>`, iconSize: [size, size], iconAnchor: [size / 2, size / 2] }));
-      m.setZIndexOffset(on ? 1000 : inZone ? 500 : 0);
-      const tt = m.getTooltip();
-      if (tt) { m.unbindTooltip(); m.bindTooltip(p.name, { permanent: on || (labelAll && inZone), direction: "right", offset: [on ? 12 : 8, 0], className: "lbl" }); }
+    const pids = new Set(currentPlaces());
+    document.querySelectorAll(".tile").forEach(t => t.classList.toggle("on", t.dataset.zone === zone));
+    document.querySelectorAll(".th").forEach(b => b.setAttribute("aria-current", state.kind === "zone" && b.dataset.z === zone ? "true" : "false"));
+    document.querySelectorAll(".city").forEach(b => {
+      const sel = state.kind === "place" && b.dataset.p === state.id;
+      b.classList.toggle("sel", sel);
+      b.classList.toggle("inscope", !sel && pids.has(b.dataset.p) && multi());
+      b.setAttribute("aria-current", sel ? "true" : "false");
     });
   }
   function scrollPanelOnMobile() {
@@ -129,12 +166,9 @@
     ms.innerHTML = MFULL.map((m, i) => `<option value="${i}">${m}${i === new Date().getMonth() ? " (now)" : ""}</option>`).join("");
     ms.value = state.month;
     ms.addEventListener("change", () => { state.month = +ms.value; renderPanel(); });
-    $("#zoneLegend").innerHTML = ZONES.map(z => `<button class="zchip" data-z="${z.id}"><i style="background:${z.color}"></i>${esc(z.name)}</button>`).join("");
-    $("#zoneLegend").addEventListener("click", e => { const b = e.target.closest(".zchip"); if (b) { go("#/zone/" + b.dataset.z); scrollPanelOnMobile(); } });
   }
   function syncPickers() {
     $("#placeSelect").value = `${state.kind}:${state.id}`;
-    document.querySelectorAll(".zchip").forEach(b => b.classList.toggle("on", b.dataset.z === currentZone()));
   }
 
   /* ---------- panel ---------- */
@@ -149,12 +183,12 @@
     let h = "";
     if (state.kind === "place") {
       const p = placeById[state.id];
-      h += `<div class="placehead"><h1>${esc(p.name)}</h1><span class="zonetag"><i style="background:${zone.color}"></i>${esc(zone.name)} · ${esc(p.country)}</span></div>`;
+      h += `<div class="placehead"><h1>${esc(p.name)} <span class="arh" lang="ar" dir="rtl">${esc(p.ar)}</span></h1><span class="zonetag"><i style="background:${zone.color}"></i>${esc(zone.name)} · ${esc(p.country)}</span></div>`;
       h += `<div class="scope" role="group" aria-label="Scope"><button data-scope="city" class="${state.scope === "city" ? "on" : ""}">This city</button><button data-scope="zone" class="${state.scope === "zone" ? "on" : ""}">Whole zone</button></div>`;
       if (p.note) h += `<div class="note"><b>Note:</b> ${esc(p.note)}</div>`;
     } else {
       const names = placesInZone(zone.id).filter(p => p.ll && hasData(p.id)).map(p => p.name).join(", ");
-      h += `<div class="placehead"><h1>${esc(zone.name)}</h1><span class="zonetag"><i style="background:${zone.color}"></i>Zone</span></div>`;
+      h += `<div class="placehead"><h1>${esc(zone.name)} <span class="arh" lang="ar" dir="rtl">${esc(zone.ar)}</span></h1><span class="zonetag"><i style="background:${zone.color}"></i>Zone</span></div>`;
       h += `<p class="sub">${esc(zone.note)} Includes: ${esc(names)}.</p>`;
       placesInZone(zone.id).filter(p => p.note).forEach(p => { h += `<div class="note"><b>${esc(p.name)}:</b> ${esc(p.note)}</div>`; });
     }
@@ -168,7 +202,8 @@
     if (hotItems.length) {
       h += "<ul>" + hotItems.map(r => {
         const g = GROUPS.find(x => x.id === r.g);
-        return `<li><a href="#" data-open="${r.id}"><i style="background:rgb(${g.rgb})"></i>${esc(r.t)}</a></li>`;
+        const ar = namesFor(r.t).map(n => n.ar || (n.local[0] && n.local[0].ar)).filter(Boolean)[0];
+        return `<li><a href="#" data-open="${r.id}"><i style="background:rgb(${g.rgb})"></i>${esc(r.t)}${ar ? ` <span class="archip" lang="ar" dir="rtl">${esc(ar)}</span>` : ""}</a></li>`;
       }).join("") + "</ul>";
     } else {
       h += `<p class="empty">No study in this selection reports a high or peak level for ${MFULL[state.month]}.${!multi() && state.kind === "place" ? " Try “Whole zone”." : ""}</p>`;
@@ -223,9 +258,10 @@
     }
     return `<details class="row" id="${r.id}"><summary>
       <div class="rl"><span class="tx">${esc(r.t)}</span><span class="meta">${esc(where)}${esc(s.cite)}${badges(r.s)}</span></div>
-      ${body}</summary>
+      ${arLine(r.t)}${body}</summary>
       <div class="detail">
         <dl>
+          ${namesFor(r.t).length ? `<dt>Arabic names</dt><dd>${arDetail(r.t)}</dd>` : ""}
           <dt>Measure</dt><dd>${esc(r.m)}${r.m === "Class" ? " (+ 1–10, ++ 11–25, +++ 26–50, ++++ &gt;50 grains/m³)" : ""}</dd>
           ${hasMonths(r) ? `<dt>Season</dt><dd>${esc(r.pk)}</dd>` : ""}
           <dt>Sampled</dt><dd>${esc(r.yr)}</dd>
@@ -249,7 +285,7 @@
       h += `<article class="study"><header><h3>${multi() ? esc(p.name) + " · " : ""}${citeLink(r0.s)}${badges(r0.s)}</h3><span class="badge">n = ${r0.n}</span></header>`;
       h += `<div class="pop">${esc(r0.pop)} · ${esc(r0.test)} · ${esc(r0.yr)}</div>`;
       list.forEach(r => {
-        h += `<div class="bar"><span class="lab">${esc(r.a)}</span><span class="pct">${r.pct}%</span>
+        h += `<div class="bar"><span class="lab">${esc(r.a)}${arLine(r.a, 3)}</span><span class="pct">${r.pct}%</span>
           <span class="track"><span class="fill" style="width:${Math.min(100, r.pct)}%;display:block"></span></span>
           <span class="den">Denominator: ${esc(r.den)}</span>${r.note ? `<span class="more">${esc(r.note)}</span>` : ""}</div>`;
       });
@@ -287,6 +323,21 @@
       document.querySelectorAll("#srcList li").forEach(li => { li.hidden = q && !li.textContent.toLowerCase().includes(q); });
     });
   }
+  function renderNames() {
+    const rows = NAMES.filter(n => n.ar || n.local.length);
+    $("#view-names").innerHTML = `<h1>Arabic names <span class="arh" lang="ar" dir="rtl">الأسماء العربية والمحلية</span></h1>
+      <p>Arabic and local names for the plants and allergens on this site. <b>Local names</b> are given only where a published source prints them, with the place and the source. A <b>general Arabic name</b> is the usual Arabic botanical name and has no single source.</p>
+      <p class="sub">Local names vary from place to place, and one name can cover several plants (for example حمض covers many salt-bushes). Check the species before you rely on a local name.</p>
+      <input class="search" id="nmSearch" type="search" placeholder="Filter by scientific or Arabic name" aria-label="Filter names">
+      <ul class="slist" id="nmList">${rows.map(n => `<li><div class="t">${esc(n.sci)}${n.ar ? ` — <span lang="ar" dir="rtl" class="arw">${esc(n.ar)}</span>` : ""}</div>
+        ${n.local.length ? `<ul class="loc">${n.local.map(l => `<li><span lang="ar" dir="rtl" class="arw">${esc(l.ar || "")}</span>${l.lat ? ` <i>${esc(l.lat)}</i>` : ""} · ${esc(l.where)} · ${srcLink(l.src)}${l.note ? ` <span class="gen">${esc(l.note)}</span>` : ""}</li>`).join("")}</ul>` : `<div class="j">No published local name found yet.</div>`}</li>`).join("")}</ul>
+      <h2>Sources of names</h2>
+      <ul>${Object.values(NSRC).map(s => `<li><a href="${s.url}" target="_blank" rel="noopener">${esc(s.cite)}</a> — ${esc(s.by)}</li>`).join("")}</ul>`;
+    $("#nmSearch").addEventListener("input", e => {
+      const q = e.target.value.toLowerCase();
+      document.querySelectorAll("#nmList > li").forEach(li => { li.hidden = q && !li.textContent.toLowerCase().includes(q); });
+    });
+  }
   function renderAbout() {
     $("#view-about").innerHTML = `<h1>About this tool</h1>
       <p>A quick reference for allergy practitioners in Saudi Arabia and the Gulf. It brings together what published studies report about <b>when</b> pollen and mould spores are in the air, and <b>how often</b> patients in each area are sensitized to them.</p>
@@ -320,10 +371,11 @@
   function route() {
     const parts = location.hash.replace(/^#\/?/, "").split("/");
     const page = parts[0] || "";
-    const views = { map: $("#view-map"), sources: $("#view-sources"), about: $("#view-about") };
+    const views = { map: $("#view-map"), sources: $("#view-sources"), names: $("#view-names"), about: $("#view-about") };
     let nav = "map";
     if (page === "sources") nav = "sources";
     else if (page === "about") nav = "about";
+    else if (page === "names") nav = "names";
     else if (page === "place" && placeById[parts[1]]) {
       if (!(state.kind === "place" && state.id === parts[1])) state.scope = "city";
       state.kind = "place"; state.id = parts[1];
@@ -332,10 +384,9 @@
     document.querySelectorAll("[data-nav]").forEach(a => a.classList.toggle("on", a.dataset.nav === nav));
     if (nav === "map") {
       syncPickers(); updateMarkers(); renderPanel();
-      setTimeout(() => map.invalidateSize(), 0);
       document.title = (state.kind === "place" ? placeById[state.id].name : zoneById[state.id].name) + " · Gulf Allergen Calendar";
     } else {
-      document.title = (nav === "sources" ? "Sources" : "About") + " · Gulf Allergen Calendar";
+      document.title = ({ sources: "Sources", names: "Arabic names", about: "About" }[nav]) + " · Gulf Allergen Calendar";
       window.scrollTo(0, 0);
     }
   }
@@ -358,6 +409,7 @@
   initMap();
   renderSources();
   renderAbout();
+  renderNames();
   window.addEventListener("hashchange", route);
   route();
 })();

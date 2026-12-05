@@ -56,21 +56,60 @@ main { flex: 1; }
 .picker select {
   min-height: 40px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 10px; background: #fff;
 }
-#map { height: 42vh; min-height: 260px; background: #dfe5e0; }
-.legend { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 16px; background: var(--card); border-bottom: 1px solid var(--line); }
-.zchip {
-  display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 999px;
-  border: 1px solid var(--line); background: #fff; font-size: 13px; cursor: pointer; min-height: 34px;
+/* Schematic map */
+.schema {
+  display: grid; gap: 6px; padding: 12px 14px 14px; background: #e9eef0;
+  grid-template-columns: 20px repeat(3, minmax(0, 1fr));
+  grid-template-areas:
+    "sea north   north   gulf"
+    "sea redsea  central gulf"
+    "sea westh   central gulf"
+    "sea swh     swh     uae"
+    "sea jizan   gsea    oman";
+  border-bottom: 1px solid var(--line);
 }
-.zchip i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
-.zchip.on { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.sea { grid-area: sea; border-radius: 10px; background: linear-gradient(180deg, #cfe0ea, #bcd3e0); display: flex; align-items: center; justify-content: center; }
+.sea span { writing-mode: vertical-rl; transform: rotate(180deg); font-size: 11px; color: #4f6b7d; letter-spacing: .04em; white-space: nowrap; }
+.gulfsea { grid-area: gsea; font-size: 11px; color: #4f6b7d; display: flex; align-items: center; justify-content: center; text-align: center; padding: 4px; }
+.tile {
+  background: #fff; border-radius: 10px; border: 1px solid #dde3e0; border-top: 4px solid var(--zc);
+  display: flex; flex-direction: column; min-width: 0; transition: box-shadow .15s, border-color .15s;
+}
+.tile.on { border-color: var(--zc); box-shadow: 0 0 0 2px var(--zc); }
+.th { border: 0; background: none; text-align: start; padding: 7px 9px 4px; cursor: pointer; display: flex; flex-direction: column; gap: 1px; border-radius: 8px 8px 0 0; }
+.th:hover { background: #f6f8f7; }
+.th .en { font-size: 13px; font-weight: 650; line-height: 1.2; }
+.th .ar { font-size: 12px; color: var(--ink-2); text-align: right; }
+.th[aria-current="true"] .en { text-decoration: underline; text-decoration-color: var(--zc); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.cities { display: flex; flex-wrap: wrap; gap: 4px; padding: 2px 8px 8px; }
+.city {
+  border: 1px solid #dfe4e1; background: #f7f8f6; border-radius: 999px; padding: 4px 9px; font-size: 12.5px; cursor: pointer;
+  min-height: 30px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.city:hover { border-color: var(--zc); }
+.city.inscope { background: color-mix(in srgb, var(--zc) 14%, #fff); border-color: color-mix(in srgb, var(--zc) 45%, #fff); }
+.city.sel { background: var(--zc); border-color: var(--zc); color: #fff; font-weight: 600; }
+.th:focus-visible, .city:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+
+/* Arabic */
+[lang="ar"] { font-family: "Noto Naskh Arabic", "Geeza Pro", "Segoe UI", Tahoma, system-ui, sans-serif; }
+.arn { font-size: 13.5px; color: #5b4a2f; margin: -2px 0 6px; text-align: right; }
+.bar .arn { margin: 2px 0 0; font-size: 13px; }
+.archip { color: var(--ink-2); font-size: 13px; margin-inline-start: 4px; }
+.arh { font-size: .72em; font-weight: 500; color: var(--ink-2); margin-inline-start: 6px; }
+.arw { font-size: 15px; }
+.nm { margin-bottom: 8px; }
+.nm ul, .loc { margin: 4px 0 0; padding-inline-start: 18px; }
+.nm li, .loc li { margin: 3px 0; }
+.gen { color: var(--ink-3); font-size: 12px; }
 
 .panel { padding: 16px; outline: none; }
 
 @media (min-width: 980px) {
-  #view-map { grid-template-columns: minmax(380px, 44%) minmax(0, 1fr); height: calc(100vh - 56px - 41px); }
-  .mapcol { height: 100%; border-right: 1px solid var(--line); }
-  #map { flex: 1; height: auto; }
+  #view-map { grid-template-columns: minmax(380px, 38%) minmax(0, 1fr); height: calc(100vh - 56px - 41px); }
+  .mapcol { height: 100%; border-right: 1px solid var(--line); overflow-y: auto; background: #e9eef0; }
+  .schema { padding: 16px 18px 18px; gap: 8px; }
+  .city { font-size: 13px; }
   .panel { overflow-y: auto; height: 100%; padding: 22px 28px 40px; }
 }
 
@@ -172,11 +211,6 @@ details.row > summary:hover { background: #fafbf9; }
 
 .foot { font-size: 12px; color: var(--ink-3); text-align: center; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--card); }
 
-/* Leaflet markers */
-.pin { width: 16px; height: 16px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.35); }
-.pin.sel { width: 24px; height: 24px; border-width: 3px; }
-.leaflet-tooltip.lbl { background: rgba(255,255,255,.92); border: 0; box-shadow: none; font-size: 12px; padding: 1px 5px; border-radius: 4px; color: var(--ink); }
-.leaflet-tooltip.lbl::before { display: none; }
 
 @media (max-width: 520px) {
   .brand small { display: none; }
@@ -194,8 +228,19 @@ details.row > summary:hover { background: #fafbf9; }
 }
 @media (max-width: 520px) { .mhead .m2 { display: none; } }
 .picker select { min-width: 0; width: 100%; }
-@media (max-width: 979px) {
-  .legend { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
-  .legend::-webkit-scrollbar { display: none; }
-  .zchip { flex: none; }
+@media (max-width: 520px) {
+  .schema { padding: 10px; gap: 5px; grid-template-columns: 16px repeat(3, minmax(0, 1fr)); }
+  .th { padding: 6px 7px 3px; }
+  .th .en { font-size: 12px; }
+  .th .ar { font-size: 11px; }
+  .cities { padding: 2px 6px 6px; gap: 3px; }
+  .city { font-size: 11.5px; padding: 3px 7px; min-height: 28px; }
+}
+.slist .loc li { background: none; box-shadow: none; padding: 0; margin: 4px 0; border-radius: 0; font-size: 14px; }
+@media (max-width: 520px) {
+  .brand strong { font-size: 14.5px; }
+  .brand svg { width: 28px; height: 28px; }
+  .top { padding: 8px 10px; }
+  .nav { gap: 0; }
+  .nav a { padding: 7px 8px; }
 }

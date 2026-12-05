@@ -6,39 +6,39 @@
 const _ = null;
 
 window.ZONES = [
-  { id: "redsea",   name: "Red Sea coast",          color: "#2a7fb8", note: "Hot, very humid coastal lowland; high dust-mite exposure." },
-  { id: "jizan",    name: "Southern Red Sea coast", color: "#16a3a3", note: "Hot humid coast with tropical vegetation; differs from Jeddah." },
-  { id: "westhigh", name: "Western highlands",      color: "#7a9b2e", note: "Plateau about 1,800 m, cooler, agricultural." },
-  { id: "swhigh",   name: "Southwest highlands",    color: "#3f8a4f", note: "High altitude, rainfall, junipers and farms." },
-  { id: "central",  name: "Central (Najd)",         color: "#c4822b", note: "Inland desert, dry, irrigated farms and urban greening." },
-  { id: "north",    name: "North",                  color: "#a8613a", note: "Inland agricultural plateau; highest Amaranthus counts recorded." },
-  { id: "gulf",     name: "Gulf coast",             color: "#8a5bb5", note: "Eastern Province and the Gulf states share a humid desert-coast environment." },
-  { id: "uaeinland",name: "UAE inland",             color: "#c0507a", note: "Inland 'garden city' with heavy irrigation and planting." },
-  { id: "oman",     name: "Oman",                   color: "#6b6f7a", note: "Gulf of Oman coast with mountains behind." }
+  { id: "redsea", ar: "ساحل البحر الأحمر",   name: "Red Sea coast",          color: "#2a7fb8", note: "Hot, very humid coastal lowland; high dust-mite exposure." },
+  { id: "jizan", ar: "الساحل الجنوبي للبحر الأحمر",    name: "Southern Red Sea coast", color: "#16a3a3", note: "Hot humid coast with tropical vegetation; differs from Jeddah." },
+  { id: "westhigh", ar: "المرتفعات الغربية", name: "Western highlands",      color: "#7a9b2e", note: "Plateau about 1,800 m, cooler, agricultural." },
+  { id: "swhigh", ar: "المرتفعات الجنوبية الغربية",   name: "Southwest highlands",    color: "#3f8a4f", note: "High altitude, rainfall, junipers and farms." },
+  { id: "central", ar: "الوسطى (نجد)",  name: "Central (Najd)",         color: "#c4822b", note: "Inland desert, dry, irrigated farms and urban greening." },
+  { id: "north", ar: "الشمال",    name: "North",                  color: "#a8613a", note: "Inland agricultural plateau; highest Amaranthus counts recorded." },
+  { id: "gulf", ar: "ساحل الخليج",     name: "Gulf coast",             color: "#8a5bb5", note: "Eastern Province and the Gulf states share a humid desert-coast environment." },
+  { id: "uaeinland", ar: "داخل الإمارات",name: "UAE inland",             color: "#c0507a", note: "Inland 'garden city' with heavy irrigation and planting." },
+  { id: "oman", ar: "عُمان",     name: "Oman",                   color: "#6b6f7a", note: "Gulf of Oman coast with mountains behind." }
 ];
 
 window.PLACES = [
-  { id: "jeddah",  name: "Jeddah",          country: "Saudi Arabia", zone: "redsea",   ll: [21.49, 39.19] },
-  { id: "makkah",  name: "Makkah",          country: "Saudi Arabia", zone: "redsea",   ll: [21.42, 39.83] },
-  { id: "jizan",   name: "Jizan",           country: "Saudi Arabia", zone: "jizan",    ll: [16.89, 42.55] },
-  { id: "taif",    name: "Taif",            country: "Saudi Arabia", zone: "westhigh", ll: [21.27, 40.42] },
-  { id: "abha",    name: "Abha",            country: "Saudi Arabia", zone: "swhigh",   ll: [18.22, 42.50] },
-  { id: "khamis",  name: "Khamis Mushait",  country: "Saudi Arabia", zone: "swhigh",   ll: [18.31, 42.73] },
-  { id: "riyadh",  name: "Riyadh",          country: "Saudi Arabia", zone: "central",  ll: [24.71, 46.68] },
-  { id: "qassim",  name: "Qassim",          country: "Saudi Arabia", zone: "central",  ll: [26.33, 43.97] },
-  { id: "hail",    name: "Hail",            country: "Saudi Arabia", zone: "north",    ll: [27.52, 41.69] },
-  { id: "alkhobar",name: "Al-Khobar / Dhahran", country: "Saudi Arabia", zone: "gulf", ll: [26.28, 50.21] },
-  { id: "dammam",  name: "Dammam",          country: "Saudi Arabia", zone: "gulf",     ll: [26.43, 50.10] },
-  { id: "hofuf",   name: "Hofuf (Al-Ahsa)", country: "Saudi Arabia", zone: "gulf",     ll: [25.38, 49.59],
+  { id: "jeddah",  name: "Jeddah", ar: "جدة",          country: "Saudi Arabia", zone: "redsea",   ll: [21.49, 39.19] },
+  { id: "makkah",  name: "Makkah", ar: "مكة المكرمة",          country: "Saudi Arabia", zone: "redsea",   ll: [21.42, 39.83] },
+  { id: "jizan",   name: "Jizan", ar: "جازان",           country: "Saudi Arabia", zone: "jizan",    ll: [16.89, 42.55] },
+  { id: "taif",    name: "Taif", ar: "الطائف",            country: "Saudi Arabia", zone: "westhigh", ll: [21.27, 40.42] },
+  { id: "abha",    name: "Abha", ar: "أبها",            country: "Saudi Arabia", zone: "swhigh",   ll: [18.22, 42.50] },
+  { id: "khamis",  name: "Khamis Mushait", ar: "خميس مشيط",  country: "Saudi Arabia", zone: "swhigh",   ll: [18.31, 42.73] },
+  { id: "riyadh",  name: "Riyadh", ar: "الرياض",          country: "Saudi Arabia", zone: "central",  ll: [24.71, 46.68] },
+  { id: "qassim",  name: "Qassim", ar: "القصيم",          country: "Saudi Arabia", zone: "central",  ll: [26.33, 43.97] },
+  { id: "hail",    name: "Hail", ar: "حائل",            country: "Saudi Arabia", zone: "north",    ll: [27.52, 41.69] },
+  { id: "alkhobar", name: "Al-Khobar / Dhahran", ar: "الخبر / الظهران", country: "Saudi Arabia", zone: "gulf", ll: [26.28, 50.21] },
+  { id: "dammam",  name: "Dammam", ar: "الدمام",          country: "Saudi Arabia", zone: "gulf",     ll: [26.43, 50.10] },
+  { id: "hofuf",   name: "Hofuf (Al-Ahsa)", ar: "الهفوف (الأحساء)", country: "Saudi Arabia", zone: "gulf",     ll: [25.38, 49.59],
     note: "Inland date-palm oasis, not coastal. In 1990s data its Prosopis skin-test rate was the lowest of four Saudi regions (11%), Alternaria about 10%, and pollen counts were low. Read Gulf-coast data with this in mind." },
-  { id: "kuwait",  name: "Kuwait City",     country: "Kuwait",       zone: "gulf",     ll: [29.37, 47.98] },
-  { id: "bahrain", name: "Bahrain",         country: "Bahrain",      zone: "gulf",     ll: [26.21, 50.58] },
-  { id: "doha",    name: "Doha",            country: "Qatar",        zone: "gulf",     ll: [25.29, 51.53] },
-  { id: "alkhor",  name: "Al Khor",         country: "Qatar",        zone: "gulf",     ll: [25.68, 51.50] },
-  { id: "abudhabi",name: "Abu Dhabi",       country: "UAE",          zone: "gulf",     ll: [24.45, 54.38] },
-  { id: "alain",   name: "Al Ain",          country: "UAE",          zone: "uaeinland",ll: [24.21, 55.74] },
-  { id: "muscat",  name: "Muscat",          country: "Oman",         zone: "oman",     ll: [23.59, 58.41] },
-  { id: "southwest", name: "Southwest region (Aseer, Jazan, Al Baha)", country: "Saudi Arabia", zone: "swhigh", ll: null }
+  { id: "kuwait",  name: "Kuwait City", ar: "مدينة الكويت",     country: "Kuwait",       zone: "gulf",     ll: [29.37, 47.98] },
+  { id: "bahrain", name: "Bahrain", ar: "البحرين",         country: "Bahrain",      zone: "gulf",     ll: [26.21, 50.58] },
+  { id: "doha",    name: "Doha", ar: "الدوحة",            country: "Qatar",        zone: "gulf",     ll: [25.29, 51.53] },
+  { id: "alkhor",  name: "Al Khor", ar: "الخور",         country: "Qatar",        zone: "gulf",     ll: [25.68, 51.50] },
+  { id: "abudhabi", name: "Abu Dhabi", ar: "أبوظبي",       country: "UAE",          zone: "gulf",     ll: [24.45, 54.38] },
+  { id: "alain",   name: "Al Ain", ar: "العين",          country: "UAE",          zone: "uaeinland",ll: [24.21, 55.74] },
+  { id: "muscat",  name: "Muscat", ar: "مسقط",          country: "Oman",         zone: "oman",     ll: [23.59, 58.41] },
+  { id: "southwest", name: "Southwest region (Aseer, Jazan, Al Baha)", ar: "المنطقة الجنوبية الغربية (عسير، جازان، الباحة)", country: "Saudi Arabia", zone: "swhigh", ll: null }
 ];
 
 /* Study register. read: full | abstract | sr (via systematic review) | conf (conference abstract)

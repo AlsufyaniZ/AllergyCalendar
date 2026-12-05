@@ -1,0 +1,96 @@
+/* Arabic names and local synonyms.
+ * Only names printed in a published source carry a `src`. Names without `src`
+ * are general Arabic botanical names, shown as such.
+ * `lat` = the name exactly as the source printed it in Latin letters, where it printed no Arabic.
+ */
+window.NAME_SOURCES = {
+  qf1: { cite: "Abdel Bary 2013 — Flora of Qatar, Vol. 1: Dicotyledons", where: "Qatar", url: "https://ofid.qu.edu.qa/en-us/Research/esc/Documents/Books/The-Flora-of-Qatar-The-Dicotyledons.pdf", by: "Environmental Studies Center, Qatar University" },
+  qf2: { cite: "Abdel Bary 2012 — Flora of Qatar, Vol. 2: Monocotyledons", where: "Qatar", url: "https://cic.qu.edu.qa/en-us/Research/esc/Documents/Books/Flora-of-Qatar-Monocotyledons.pdf", by: "Environmental Studies Center, Qatar University" },
+  fao_qa: { cite: "FAO — Qatar country report on plant genetic resources", where: "Qatar", url: "https://www.fao.org/fileadmin/templates/agphome/documents/PGR/SoW1/east/QATAR.pdf", by: "FAO" },
+  enature: { cite: "Qatar e-Nature — Mesquite", where: "Qatar", url: "https://www.enature.qa/specie/mesquite/", by: "Qatar e-Nature" },
+  gisd: { cite: "IUCN Global Invasive Species Database — Prosopis juliflora", where: "Abu Dhabi", url: "https://www.iucngisd.org/gisd/pdf.php?sc=433", by: "IUCN SSC Invasive Species Specialist Group" },
+  aub: { cite: "AUB Landscape Plants Database", where: "Arab region", url: "https://landscapeplants.aub.edu.lb/", by: "American University of Beirut" },
+  okaz: { cite: "Okaz newspaper — article on mesquite (المسكيت)", where: "Saudi Arabia", url: "https://www.okaz.com.sa/articles/authors/2265406", by: "Okaz (press)" },
+  alfawaz: { cite: "Alfawaz 2006 — Chemical composition of hummayd (Rumex vesicarius) grown in Saudi Arabia. J Food Compos Anal 19:552", where: "Saudi Arabia", url: "https://doi.org/10.1016/j.jfca.2004.09.004", by: "Peer-reviewed" },
+  sabq: { cite: "Sabq — الحميض والحمصيص: نباتات برية", where: "Saudi Arabia", url: "https://sabq.org/article/pt9HMsK", by: "Sabq (press)" },
+  alyasi: { cite: "Al-Yasi & Al-Qthanin 2024 — Front Plant Sci 15:1356917", where: "Saudi Arabia (southwest)", url: "https://doi.org/10.3389/fpls.2024.1356917", by: "Peer-reviewed" },
+  col: { cite: "Catalogue of Life vernacular names (via GBIF) — Atriplex nummularia", where: "—", url: "https://www.gbif.org/species/3083652", by: "Catalogue of Life" }
+};
+
+/* Each entry: re = matches the taxon / allergen text; sci = what it covers;
+ * ar = general Arabic name (no source needed: standard botanical Arabic);
+ * local = [{ ar, lat, where, src, note }] published names. */
+window.NAMES = [
+  { id: "prosopis", re: /prosopis|mesquite/i, sci: "Prosopis juliflora (mesquite)", ar: "بروسوبس",
+    local: [
+      { ar: "المسكيت", where: "Saudi Arabia", src: "okaz" },
+      { ar: "غاف عسيلي الأزهار", where: "Arab region (landscape name)", src: "aub" },
+      { lat: "Ghuweif", ar: "غويف", where: "Qatar", src: "qf1", note: "Printed in Latin letters only; Arabic spelling ours." },
+      { lat: "Ghwoef", where: "Qatar", src: "enature" },
+      { lat: "uweif", where: "Abu Dhabi", src: "gisd" }
+    ] },
+  { id: "acacia", re: /acacia/i, sci: "Acacia", ar: "أكاسيا",
+    local: [
+      { lat: "Samr", ar: "سمر", where: "Qatar (A. tortilis)", src: "qf1", note: "Printed in Latin letters only." },
+      { lat: "Salam", ar: "سلم", where: "Qatar (A. ehrenbergiana)", src: "qf1", note: "Printed in Latin letters only." }
+    ] },
+  { id: "palm", re: /date palm|phoenix|palms?\b|palmae/i, sci: "Phoenix dactylifera (date palm)", ar: "نخيل",
+    local: [ { ar: "نخيل", lat: "Nakeel", where: "Qatar", src: "qf2" } ] },
+  { id: "amaranthus", re: /amaranthus|pigweed/i, sci: "Amaranthus", ar: "قطيفة",
+    local: [ { ar: "صمغة ريح، خايسه", lat: "Samghat reeh, Khaisa", where: "Qatar (A. viridis and other species)", src: "qf1" } ] },
+  { id: "chenopodium", re: /chenopodium(?!aceae)|lamb'?s quarter/i, sci: "Chenopodium (goosefoot)", ar: "رِجل الإوز",
+    local: [ { ar: "صمغة ريح، خايسه", lat: "Samghat reeh, Kheisa", where: "Qatar (C. album, C. murale)", src: "qf1" } ] },
+  { id: "chenofam", re: /chenopodiaceae|amaranthaceae|chenopod-|chenopod pollen/i, sci: "Chenopodiaceae / Amaranthaceae (goosefoot family)", ar: "الفصيلة الرمرامية (القطيفية)", local: [] },
+  { id: "salsola", re: /salsola|russian thistle/i, sci: "Salsola", ar: "حمض",
+    local: [ { ar: "خريط، حمض زفر", lat: "Khereit, Hamd zephyr", where: "Qatar (S. imbricata)", src: "qf1" } ] },
+  { id: "atriplex", re: /atriplex|saltbush/i, sci: "Atriplex (saltbush)", ar: "قطف",
+    local: [
+      { ar: "رغل", lat: "Raghal", where: "Qatar (A. leucoclada)", src: "qf1" },
+      { ar: "رغل دائري", where: "A. nummularia", src: "col" }
+    ] },
+  { id: "suaeda", re: /suaeda/i, sci: "Suaeda", ar: null,
+    local: [ { ar: "سويد", lat: "Suwaid", where: "Qatar (S. vermiculata)", src: "qf1" }, { ar: "جلمان، إخريط، حمض", where: "Qatar (S. aegyptiaca)", src: "qf1" } ] },
+  { id: "bassia", re: /bassia|kochia/i, sci: "Bassia / Kochia", ar: null,
+    local: [ { ar: "قطينة", lat: "Qutaina", where: "Qatar (B. eriophora)", src: "qf1" }, { ar: "غبيره، هيثم", where: "Qatar (B. muricata)", src: "qf1" } ] },
+  { id: "artemisia", re: /artemisia|mugwort/i, sci: "Artemisia (wormwood, mugwort)", ar: "شيح",
+    local: [ { ar: "شيح", lat: "Sheeh", where: "Qatar (A. herba-alba)", src: "qf1" } ] },
+  { id: "ambrosia", re: /ambrosia|ragweed/i, sci: "Ambrosia (ragweed)", ar: "أمبروسيا", local: [] },
+  { id: "compositae", re: /compositae/i, sci: "Asteraceae (daisy family)", ar: "الفصيلة المركبة", local: [] },
+  { id: "plantago", re: /plantago|plantain|plantaginaceae/i, sci: "Plantago (plantain)", ar: "لسان الحمل",
+    local: [ { ar: "لسان الحمل، ربلة", lat: "Lesan al hamal, Rabla", where: "Qatar (P. ciliata and others)", src: "qf1" }, { ar: "ربلة المسطاح", where: "Qatar (P. amplexicaulis)", src: "qf1" } ] },
+  { id: "ricinus", re: /ricinus|castor/i, sci: "Ricinus communis (castor bean)", ar: "خروع",
+    local: [ { ar: "خروع", lat: "Khirwi", where: "Qatar", src: "qf1" } ] },
+  { id: "rumex", re: /rumex|polygonaceae|dock/i, sci: "Rumex vesicarius (bladder dock)", ar: "حميض",
+    local: [
+      { ar: "حميض", lat: "Homeid", where: "Qatar", src: "qf1" },
+      { lat: "Hummayd", where: "Saudi Arabia", src: "alfawaz" },
+      { ar: "حماض، حمصيص", where: "Saudi Arabia", src: "sabq", note: "The source describes حمصيص as a second kind of حميض." }
+    ] },
+  { id: "cynodon", re: /cynodon|bermuda/i, sci: "Cynodon dactylon (Bermuda grass)", ar: "نجيل",
+    local: [ { ar: "نجيل، تيل", lat: "Najeel, Teel", where: "Qatar", src: "qf2" }, { lat: "Nejil, Najm, Thayiel", ar: "نجيل، نجم، ثيل", where: "Qatar", src: "fao_qa", note: "Printed in Latin letters only." } ] },
+  { id: "grass", re: /grass|poaceae|gramineae|timothy|\brye\b|cereals/i, sci: "Poaceae (grasses)", ar: "النجيليات", local: [] },
+  { id: "cyperus", re: /cyperus|sedge|cyperaceae/i, sci: "Cyperus (sedges)", ar: "سُعد",
+    local: [ { ar: "سعد", lat: "Saed", where: "Qatar (C. rotundus)", src: "qf2" }, { ar: "رشا، تنده", lat: "Rasha, Tunda", where: "Qatar (C. conglomeratus)", src: "qf2" } ] },
+  { id: "juniperus", re: /juniperus|juniper/i, sci: "Juniperus procera (juniper)", ar: "عرعر",
+    local: [ { lat: "Arar", ar: "عرعر", where: "Saudi Arabia (southwest)", src: "alyasi" } ] },
+  { id: "cupressaceae", re: /cupressaceae/i, sci: "Cupressaceae (cypress family)", ar: "الفصيلة السروية", local: [] },
+  { id: "conocarpus", re: /conocarpus/i, sci: "Conocarpus", ar: "دمس",
+    local: [ { lat: "Damas", ar: "دمس", where: "Gulf (C. lancifolius)", src: "aub" }, { ar: "دمس قائم", where: "C. erectus", src: "aub" } ] },
+  { id: "olea", re: /\bolea\b|olive(?! family)/i, sci: "Olea (olive)", ar: "زيتون", local: [] },
+  { id: "eucalyptus", re: /eucalyptus/i, sci: "Eucalyptus", ar: "كينا (كافور)", local: [] },
+  { id: "betula", re: /betulaceae|birch/i, sci: "Betulaceae (birch family)", ar: "الفصيلة البتولية", local: [] },
+  { id: "ulmaceae", re: /ulmaceae/i, sci: "Ulmaceae (elm family)", ar: "الفصيلة الدردارية", local: [] },
+  { id: "populus", re: /populus|cottonwood/i, sci: "Populus (poplar)", ar: "حور", local: [] },
+  { id: "fraxinus", re: /fraxinus/i, sci: "Fraxinus (ash)", ar: "مُرّان", local: [] },
+  { id: "casuarina", re: /casuarina/i, sci: "Casuarina", ar: "كازوارينا", local: [] },
+  { id: "brassicaceae", re: /brassicaceae/i, sci: "Brassicaceae (mustard family)", ar: "الفصيلة الصليبية",
+    local: [ { ar: "جرجير", lat: "Jargeer", where: "Qatar (Eruca)", src: "qf1" }, { ar: "جلجلان، كناد البر، قلقلان، جرقيس", where: "Qatar (Savignya parviflora)", src: "qf1" } ] },
+  { id: "legum", re: /leguminosae|fabaceae/i, sci: "Fabaceae (legume family)", ar: "الفصيلة البقولية", local: [] },
+  { id: "oleaceae", re: /oleaceae/i, sci: "Oleaceae (olive family)", ar: "الفصيلة الزيتونية", local: [] },
+  { id: "alternaria", re: /alternaria/i, sci: "Alternaria (mould)", ar: "فطر ألترناريا", local: [] },
+  { id: "cladosporium", re: /cladosporium/i, sci: "Cladosporium (mould)", ar: "فطر كلادوسبوريوم", local: [] },
+  { id: "smut", re: /smut|ustilago/i, sci: "Smut spores (Ustilago)", ar: "جراثيم فطريات التفحم", local: [] },
+  { id: "fungi", re: /fungal|fungi\b/i, sci: "Fungal spores", ar: "جراثيم الفطريات (العفن)", local: [] },
+  { id: "mite", re: /mite|pteronyssinus|farinae/i, sci: "House dust mite", ar: "عث غبار المنزل", local: [] },
+  { id: "pollen", re: /total pollen|all pollen|herbaceous pollen|tree pollen/i, sci: "Pollen (all types)", ar: "حبوب اللقاح", local: [] }
+];
