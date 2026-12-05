@@ -4,7 +4,7 @@ A quick reference for allergy practitioners in Saudi Arabia and the Gulf. It sho
 
 ## Features
 
-- A schematic map of the Saudi regions and Gulf states. Choose a city, or a zone of places with a similar environment.
+- A map of Saudi Arabia and the Gulf states drawn from real province outlines, with each zone coloured where it lies. Choose a city, or a zone of places with a similar environment.
 - Arabic and local plant names, each local name tied to the published source that prints it (`#/names`).
 - **High in [month]**: the allergens that a study reports at a high or peak level in the month you choose.
 - **Seasons**: a 12-month strip for each study's data. Tap a row to see its units, sampling years, method, source and cautions.
@@ -34,6 +34,7 @@ python3 -m http.server 8000
 | `js/app.js` | Map, routing and rendering |
 | `data/data.js` | Evidence data: zones, places, studies, seasons, sensitization |
 | `data/names.js` | Arabic names and local synonyms with their sources |
+| `data/geo.js` | Country and province outlines (Natural Earth 1:10m, public domain), simplified |
 
 ## Updating the data
 

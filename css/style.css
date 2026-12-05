@@ -56,40 +56,45 @@ main { flex: 1; }
 .picker select {
   min-height: 40px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 10px; background: #fff;
 }
-/* Schematic map */
-.schema {
-  display: grid; gap: 6px; padding: 12px 14px 14px; background: #e9eef0;
-  grid-template-columns: 20px repeat(3, minmax(0, 1fr));
-  grid-template-areas:
-    "sea north   north   gulf"
-    "sea redsea  central gulf"
-    "sea westh   central gulf"
-    "sea swh     swh     uae"
-    "sea jizan   gsea    oman";
-  border-bottom: 1px solid var(--line);
+/* Map */
+.geomap { background: #dbe7ee; border-bottom: 1px solid var(--line); }
+.geomap svg { display: block; width: 100%; height: auto; max-height: 62vh; }
+.sea-bg { fill: #d3e3ec; }
+.nb { fill: #eceae4; stroke: #fff; stroke-width: 1; }
+.prov { stroke: #fff; stroke-width: .9; stroke-linejoin: round; }
+.prov.nodata { fill: #ebe6da; }
+.zone { fill: color-mix(in srgb, var(--zc) 32%, #f4efe4); cursor: pointer; transition: fill .15s; outline: none; }
+.zone.cut { stroke: none; }
+.zone:hover { fill: color-mix(in srgb, var(--zc) 48%, #f4efe4); }
+.zone.on { fill: color-mix(in srgb, var(--zc) 70%, #f4efe4); }
+.border { fill: none; stroke: #6f7b77; stroke-width: 1.3; stroke-linejoin: round; pointer-events: none; }
+.sealbl { font-size: 15px; fill: #5d7d92; font-style: italic; letter-spacing: .04em; pointer-events: none; }
+.pt { cursor: pointer; outline: none; }
+.pt .hit { fill: transparent; }
+.pt .dot { fill: #fff; stroke: #2b3633; stroke-width: 2.2; }
+.pt.inscope .dot { fill: var(--zc); stroke: #fff; }
+.pt.sel .dot { fill: var(--zc); stroke: #1d2422; stroke-width: 3; r: 9; }
+.pt .lbl { font-size: 17px; font-weight: 600; fill: #24302d; paint-order: stroke; stroke: rgba(255,255,255,.9); stroke-width: 4px; stroke-linejoin: round; }
+.pt.sel .lbl { font-size: 20px; fill: #000; }
+.pt:focus-visible .dot { stroke: var(--brand); stroke-width: 4; }
+.zlegend { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 14px 12px; background: var(--card); }
+.zchip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line); background: #fff; font-size: 13px; cursor: pointer; min-height: 34px; }
+.zchip i { width: 11px; height: 11px; border-radius: 3px; background: var(--zc); }
+.zchip .ar { color: var(--ink-3); font-size: 12px; }
+.zchip.nodatakey { cursor: default; color: var(--ink-3); }
+.zchip.nodatakey i { background: #ebe6da; border: 1px solid #d8d1c2; }
+.zchip.on { border-color: var(--zc); box-shadow: inset 0 0 0 1.5px var(--zc); background: color-mix(in srgb, var(--zc) 10%, #fff); }
+@media (max-width: 979px) {
+  .zlegend { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .zlegend::-webkit-scrollbar { display: none; }
+  .zchip { flex: none; }
 }
-.sea { grid-area: sea; border-radius: 10px; background: linear-gradient(180deg, #cfe0ea, #bcd3e0); display: flex; align-items: center; justify-content: center; }
-.sea span { writing-mode: vertical-rl; transform: rotate(180deg); font-size: 11px; color: #4f6b7d; letter-spacing: .04em; white-space: nowrap; }
-.gulfsea { grid-area: gsea; font-size: 11px; color: #4f6b7d; display: flex; align-items: center; justify-content: center; text-align: center; padding: 4px; }
-.tile {
-  background: #fff; border-radius: 10px; border: 1px solid #dde3e0; border-top: 4px solid var(--zc);
-  display: flex; flex-direction: column; min-width: 0; transition: box-shadow .15s, border-color .15s;
+@media (max-width: 520px) {
+  .pt .lbl { font-size: 24px; stroke-width: 5px; }
+  .pt.sel .lbl { font-size: 27px; }
+  .pt .dot { r: 8; }
+  .sealbl { font-size: 20px; }
 }
-.tile.on { border-color: var(--zc); box-shadow: 0 0 0 2px var(--zc); }
-.th { border: 0; background: none; text-align: start; padding: 7px 9px 4px; cursor: pointer; display: flex; flex-direction: column; gap: 1px; border-radius: 8px 8px 0 0; }
-.th:hover { background: #f6f8f7; }
-.th .en { font-size: 13px; font-weight: 650; line-height: 1.2; }
-.th .ar { font-size: 12px; color: var(--ink-2); text-align: right; }
-.th[aria-current="true"] .en { text-decoration: underline; text-decoration-color: var(--zc); text-decoration-thickness: 2px; text-underline-offset: 3px; }
-.cities { display: flex; flex-wrap: wrap; gap: 4px; padding: 2px 8px 8px; }
-.city {
-  border: 1px solid #dfe4e1; background: #f7f8f6; border-radius: 999px; padding: 4px 9px; font-size: 12.5px; cursor: pointer;
-  min-height: 30px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-}
-.city:hover { border-color: var(--zc); }
-.city.inscope { background: color-mix(in srgb, var(--zc) 14%, #fff); border-color: color-mix(in srgb, var(--zc) 45%, #fff); }
-.city.sel { background: var(--zc); border-color: var(--zc); color: #fff; font-weight: 600; }
-.th:focus-visible, .city:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 
 /* Arabic */
 [lang="ar"] { font-family: "Noto Naskh Arabic", "Geeza Pro", "Segoe UI", Tahoma, system-ui, sans-serif; }
@@ -108,8 +113,7 @@ main { flex: 1; }
 @media (min-width: 980px) {
   #view-map { grid-template-columns: minmax(380px, 38%) minmax(0, 1fr); height: calc(100vh - 56px - 41px); }
   .mapcol { height: 100%; border-right: 1px solid var(--line); overflow-y: auto; background: #e9eef0; }
-  .schema { padding: 16px 18px 18px; gap: 8px; }
-  .city { font-size: 13px; }
+  .geomap svg { max-height: none; }
   .panel { overflow-y: auto; height: 100%; padding: 22px 28px 40px; }
 }
 
@@ -228,14 +232,6 @@ details.row > summary:hover { background: #fafbf9; }
 }
 @media (max-width: 520px) { .mhead .m2 { display: none; } }
 .picker select { min-width: 0; width: 100%; }
-@media (max-width: 520px) {
-  .schema { padding: 10px; gap: 5px; grid-template-columns: 16px repeat(3, minmax(0, 1fr)); }
-  .th { padding: 6px 7px 3px; }
-  .th .en { font-size: 12px; }
-  .th .ar { font-size: 11px; }
-  .cities { padding: 2px 6px 6px; gap: 3px; }
-  .city { font-size: 11.5px; padding: 3px 7px; min-height: 28px; }
-}
 .slist .loc li { background: none; box-shadow: none; padding: 0; margin: 4px 0; border-radius: 0; font-size: 14px; }
 @media (max-width: 520px) {
   .brand strong { font-size: 14.5px; }

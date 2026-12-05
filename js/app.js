@@ -114,39 +114,88 @@
   function currentZone() { return state.kind === "zone" ? state.id : placeById[state.id].zone; }
   const multi = () => state.kind === "zone" || state.scope === "zone";
 
-  /* ---------- schematic map ---------- */
-  const AREA = { north: "north", redsea: "redsea", westhigh: "westh", swhigh: "swh", jizan: "jizan", central: "central", gulf: "gulf", uaeinland: "uae", oman: "oman" };
+  /* ---------- map (real outlines, schematic zones) ---------- */
+  const G = window.GEO;
+  const P = (lon, lat) => [((lon - G.lon0) * G.c * G.k), ((G.lat0 - lat) * G.k)];
+  const poly = pts => "M" + pts.map(([lo, la]) => P(lo, la).map(n => n.toFixed(1)).join(",")).join("L") + "Z";
+  // Zones are built from real provinces. Two zones split a province, so they are drawn
+  // as a lon/lat shape clipped to that province: Red Sea coast (Makkah region) and UAE inland (Abu Dhabi).
+  const ZREG = {
+    central: ["SA-01", "SA-05"], north: ["SA-06"], swhigh: ["SA-14", "SA-11"], jizan: ["SA-09"],
+    westhigh: ["SA-02"],
+    gulf: ["SA-04", "KW-JA", "KW-AH", "KW-MU", "KW-HA", "KW-KU", "KW-FA", "BH-13", "BH-14", "BH-15", "BH-16", "BH-17",
+           "QA-RA", "QA-WA", "QA-DA", "QA-ZA", "QA-KH", "QA-MS", "QA-US", "AE-AZ", "AE-DU", "AE-SH", "AE-AJ", "AE-UQ", "AE-RK"],
+    oman: Object.keys(G.regions).filter(k => k.startsWith("OM-"))
+  };
+  const ZCUT = {
+    redsea:    { within: "SA-02", pts: [[37.8,24.6],[39.6,23.7],[39.9,22.4],[40.05,21.75],[39.95,21.0],[40.5,20.3],[41.4,19.1],[40.6,18.6],[37.5,22.5]] },
+    uaeinland: { within: "AE-AZ", pts: [[54.95,24.55],[55.95,24.6],[56.1,23.9],[55.5,22.7],[54.7,23.3]] }
+  };
+  // Label placement per city: [dx, dy, anchor]
+  const LBL = {
+    jeddah: [-9, 4, "end"], makkah: [4, -10, "start"], taif: [8, 16, "start"], abha: [-9, 2, "end"], khamis: [6, 17, "start"],
+    jizan: [-9, 6, "end"], riyadh: [10, 5, "start"], qassim: [-10, 4, "end"], hail: [-10, 4, "end"],
+    kuwait: [10, 2, "start"], dammam: [-9, -3, "end"], alkhobar: [-9, 12, "end"], bahrain: [9, -6, "start"], hofuf: [0, 22, "middle"],
+    alkhor: [9, -2, "start"], doha: [9, 12, "start"], abudhabi: [-8, -8, "end"], alain: [8, 5, "start"], muscat: [0, 22, "middle"]
+  };
+  const FOCUS = ["SAU", "KWT", "BHR", "QAT", "ARE", "OMN"];
   function initMap() {
     const el = $("#map");
-    el.className = "schema";
-    el.setAttribute("role", "navigation");
-    el.setAttribute("aria-label", "Schematic map of Saudi Arabia and the Gulf. Choose a zone or a city.");
-    let h = `<div class="sea sea-red" aria-hidden="true"><span>Red Sea · البحر الأحمر</span></div>`;
-    ZONES.forEach(z => {
-      const cities = placesInZone(z.id).filter(p => hasData(p.id) && p.ll);
-      h += `<section class="tile" data-zone="${z.id}" style="grid-area:${AREA[z.id]};--zc:${z.color}">
-        <button class="th" data-z="${z.id}" aria-label="Zone: ${esc(z.name)}"><span class="en">${esc(z.name)}</span><span class="ar" lang="ar" dir="rtl">${esc(z.ar)}</span></button>
-        <div class="cities">${cities.map(p => `<button class="city" data-p="${p.id}" title="${esc(p.ar)}">${esc(p.name.replace(" / Dhahran", ""))}</button>`).join("")}</div>
-      </section>`;
+    el.className = "geomap";
+    const R = G.regions;
+    const regionZone = {};
+    Object.entries(ZREG).forEach(([z, list]) => list.forEach(code => { regionZone[code] = z; }));
+    let svg = `<svg viewBox="0 0 ${G.W} ${G.H}" role="img" aria-label="Map of Saudi Arabia and the Gulf states with allergy zones. Choose a zone or a city.">
+      <defs>${Object.values(ZCUT).map(c => `<clipPath id="clip-${c.within}"><path d="${R[c.within].d}"/></clipPath>`).join("")}</defs>
+      <rect class="sea-bg" x="0" y="0" width="${G.W}" height="${G.H}"/>`;
+    Object.entries(G.countries).forEach(([c, d]) => { if (!["SAU","KWT","BHR","QAT","ARE","OMN"].includes(c)) svg += `<path class="nb" d="${d}"/>`; });
+    // provinces
+    Object.entries(R).forEach(([code, r]) => {
+      const z = regionZone[code], zc = z ? zoneById[z] : null;
+      const title = `${r.n} — ${r.ar}${zc ? " · " + zc.name : " · no published data"}`;
+      svg += zc
+        ? `<path class="zone prov" data-z="${z}" d="${r.d}" style="--zc:${zc.color}" tabindex="-1"><title>${esc(title)}</title></path>`
+        : `<path class="prov nodata" d="${r.d}"><title>${esc(title)}</title></path>`;
     });
-    h += `<div class="gulfsea" aria-hidden="true">Arabian Gulf · الخليج العربي ↗</div>`;
-    el.innerHTML = h;
-    el.addEventListener("click", e => {
-      const c = e.target.closest(".city"), z = e.target.closest(".th");
-      if (c) { go("#/place/" + c.dataset.p); scrollPanelOnMobile(); }
-      else if (z) { go("#/zone/" + z.dataset.z); scrollPanelOnMobile(); }
+    // split zones
+    Object.entries(ZCUT).forEach(([z, c]) => {
+      const zc = zoneById[z];
+      svg += `<path class="zone cut" data-z="${z}" d="${poly(c.pts)}" clip-path="url(#clip-${c.within})" style="--zc:${zc.color}"><title>${esc(zc.name)} — ${esc(zc.ar)}</title></path>`;
     });
+    Object.entries(G.countries).forEach(([c, d]) => { if (["SAU","KWT","BHR","QAT","ARE","OMN"].includes(c)) svg += `<path class="border" d="${d}"/>`; });
+    const sl = (lon, lat, t, rot) => { const [x, y] = P(lon, lat); return `<text class="sealbl" x="${x}" y="${y}" transform="rotate(${rot || 0} ${x} ${y})">${t}</text>`; };
+    svg += sl(36.6, 23.0, "Red Sea · البحر الأحمر", -58) + sl(50.9, 29.2, "Arabian Gulf · الخليج العربي", 38) + sl(57.2, 17.2, "Arabian Sea · بحر العرب", 0);
+    PLACES.forEach(p => {
+      if (!p.ll || !hasData(p.id)) return;
+      const [x, y] = P(p.ll[1], p.ll[0]);
+      const [dx, dy, a] = LBL[p.id] || [9, 4, "start"];
+      const z = zoneById[p.zone];
+      svg += `<g class="pt" data-p="${p.id}" tabindex="0" role="button" aria-label="${esc(p.name)}" style="--zc:${z.color}">
+        <title>${esc(p.name)} — ${esc(p.ar)}</title>
+        <circle class="hit" cx="${x}" cy="${y}" r="16"/><circle class="dot" cx="${x}" cy="${y}" r="6"/>
+        <text class="lbl" x="${x + dx}" y="${y + dy}" text-anchor="${a}">${esc(p.name.replace(" / Dhahran", ""))}</text></g>`;
+    });
+    svg += `</svg>`;
+    svg += `<div class="zlegend">${ZONES.map(z => `<button class="zchip" data-z="${z.id}" style="--zc:${z.color}"><i></i><span>${esc(z.name)}</span><span class="ar" lang="ar">${esc(z.ar)}</span></button>`).join("")}<span class="zchip nodatakey"><i></i>No published data</span></div>`;
+    el.innerHTML = svg;
+    const act = e => {
+      const pt = e.target.closest(".pt"), zn = e.target.closest("[data-z]");
+      if (pt) { go("#/place/" + pt.dataset.p); scrollPanelOnMobile(); }
+      else if (zn) { go("#/zone/" + zn.dataset.z); scrollPanelOnMobile(); }
+    };
+    el.addEventListener("click", act);
+    el.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); act(e); } });
   }
   function updateMarkers() {
     const zone = currentZone();
     const pids = new Set(currentPlaces());
-    document.querySelectorAll(".tile").forEach(t => t.classList.toggle("on", t.dataset.zone === zone));
-    document.querySelectorAll(".th").forEach(b => b.setAttribute("aria-current", state.kind === "zone" && b.dataset.z === zone ? "true" : "false"));
-    document.querySelectorAll(".city").forEach(b => {
-      const sel = state.kind === "place" && b.dataset.p === state.id;
-      b.classList.toggle("sel", sel);
-      b.classList.toggle("inscope", !sel && pids.has(b.dataset.p) && multi());
-      b.setAttribute("aria-current", sel ? "true" : "false");
+    document.querySelectorAll(".zone").forEach(t => t.classList.toggle("on", t.dataset.z === zone));
+    document.querySelectorAll(".zchip").forEach(t => t.classList.toggle("on", t.dataset.z === zone));
+    document.querySelectorAll(".pt").forEach(g => {
+      const sel = state.kind === "place" && g.dataset.p === state.id;
+      g.classList.toggle("sel", sel);
+      g.classList.toggle("inscope", !sel && pids.has(g.dataset.p));
+      if (sel) g.parentNode.appendChild(g);
     });
   }
   function scrollPanelOnMobile() {

@@ -14,7 +14,7 @@ window.ZONES = [
   { id: "north", ar: "الشمال",    name: "North",                  color: "#a8613a", note: "Inland agricultural plateau; highest Amaranthus counts recorded." },
   { id: "gulf", ar: "ساحل الخليج",     name: "Gulf coast",             color: "#8a5bb5", note: "Eastern Province and the Gulf states share a humid desert-coast environment." },
   { id: "uaeinland", ar: "داخل الإمارات",name: "UAE inland",             color: "#c0507a", note: "Inland 'garden city' with heavy irrigation and planting." },
-  { id: "oman", ar: "عُمان",     name: "Oman",                   color: "#6b6f7a", note: "Gulf of Oman coast with mountains behind." }
+  { id: "oman", ar: "عُمان",     name: "Oman",                   color: "#5c6bc0", note: "Gulf of Oman coast with mountains behind." }
 ];
 
 window.PLACES = [
