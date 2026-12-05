@@ -90,7 +90,13 @@
 
   /* ---------- Arabic names ---------- */
   const NAMES = window.NAMES || [], NSRC = window.NAME_SOURCES || {};
+  const namesCache = new Map();
   function namesFor(text) {
+    const k = String(text);
+    if (!namesCache.has(k)) namesCache.set(k, namesForRaw(k));
+    return namesCache.get(k);
+  }
+  function namesForRaw(text) {
     let found = NAMES.map(n => { const m = String(text).match(n.re); return m ? { n, i: m.index } : null; })
       .filter(Boolean).sort((a, b) => a.i - b.i).map(x => x.n);
     const ids = new Set(found.map(n => n.id));
@@ -138,7 +144,8 @@
     if (kind !== "addition") { q.set("title", "[Correction] " + record.slice(0, 80)); q.set("record", record); q.set("page", location.href); }
     return `${REPO}/issues/new?${q.toString()}`;
   }
-  function reportLink(record, kind, label) {
+  function reportLink() { return ""; }
+  function reportLinkOld(record, kind, label) {
     return `<a class="report" href="${reportUrl(record, kind)}" target="_blank" rel="noopener">⚑ ${esc(label || (kind === "addition" ? "Suggest an addition" : "Report a problem"))}</a>`;
   }
 
@@ -219,7 +226,6 @@
       <button class="play" id="playBtn" aria-label="Play months">▶</button>
       <input type="range" id="monthRange" min="0" max="11" step="1" value="${state.month}" aria-label="Month">
       <output id="monthOut">${MFULL[state.month]}</output>
-      <div class="mmode" role="group" aria-label="Map colours"><button data-mode="zones">Zones</button><button data-mode="heat">Pollen this month</button></div>
     </div>
     <div class="mticks" aria-hidden="true">${M.map(m => `<span>${m[0]}</span>`).join("")}</div>
     <div class="heatkey" id="heatKey"></div>`;
@@ -283,7 +289,6 @@
     geo.classList.toggle("heatmode", heat);
     document.querySelectorAll(".mmode button").forEach(b => b.classList.toggle("on", b.dataset.mode === (heat ? "heat" : "zones")));
     $("#monthRange").value = state.month; $("#monthOut").textContent = MFULL[state.month];
-    $("#monthSelect").value = state.month;
     const cache = {};
     document.querySelectorAll(".zone").forEach(t => {
       const z = t.dataset.z;
@@ -304,10 +309,9 @@
   function stopPlay() { if (playTimer) { clearInterval(playTimer); playTimer = null; $("#playBtn").textContent = "▶"; $("#playBtn").setAttribute("aria-label", "Play months"); } }
   function setMonth(m) { state.month = m; paintMap(); renderPanel(); }
   function initMonthBar() {
-    $("#monthRange").addEventListener("input", e => { stopPlay(); if (state.kind !== "plant") state.mapMode = "heat"; setMonth(+e.target.value); });
+    $("#monthRange").addEventListener("input", e => { stopPlay(); setMonth(+e.target.value); });
     $("#playBtn").addEventListener("click", () => {
       if (playTimer) return stopPlay();
-      if (state.kind !== "plant") state.mapMode = "heat";
       $("#playBtn").textContent = "❚❚"; $("#playBtn").setAttribute("aria-label", "Pause");
       playTimer = setInterval(() => setMonth((state.month + 1) % 12), 1300);
       setMonth((state.month + 1) % 12);
@@ -408,10 +412,6 @@
       return `<optgroup label="${esc(z.name)}"><option value="zone:${z.id}">All of ${esc(z.name)}</option>${opts}</optgroup>`;
     }).join("");
     ps.addEventListener("change", () => { const [k, id] = ps.value.split(":"); go(`#/${k}/${id}`); });
-    const ms = $("#monthSelect");
-    ms.innerHTML = MFULL.map((m, i) => `<option value="${i}">${m}${i === new Date().getMonth() ? " (now)" : ""}</option>`).join("");
-    ms.value = state.month;
-    ms.addEventListener("change", () => { stopPlay(); setMonth(+ms.value); });
   }
   function syncPickers() {
     $("#placeSelect").value = state.kind === "plant" ? "" : `${state.kind}:${state.id}`;
@@ -501,7 +501,12 @@
 
   let lastPanelSig = "";
   const panelSig = () => [state.kind, state.id, state.tab, state.scope, state.month, state.mapMode].join("|");
+  const DISCLAIMER = `<p class="disclaimer">Reference tool built from studies published 1989–2025. It does not replace local testing or clinical judgement.</p>`;
   function renderPanel() {
+    renderPanelInner();
+    $("#panel").insertAdjacentHTML("beforeend", DISCLAIMER);
+  }
+  function renderPanelInner() {
     lastPanelSig = panelSig();
     const panel = $("#panel");
     if (state.kind === "plant") { panel.innerHTML = renderPlantPage(); return; }
@@ -853,10 +858,6 @@
   initPickers();
   initMap();
   initMonthBar();
-  initSearch();
-  renderSources();
-  renderAbout();
-  renderNames();
   window.addEventListener("hashchange", route);
   route();
 })();
