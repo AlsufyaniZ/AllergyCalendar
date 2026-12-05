@@ -1,0 +1,35 @@
+name: Report an error
+description: A value, date, name or source on the site looks wrong.
+title: "[Correction] "
+labels: ["correction"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you. Please point to the record and, if you can, the page or table of the paper that shows the right value.
+        شكراً لك. حدّد السجل، واذكر إن أمكن الصفحة أو الجدول في الدراسة الذي يبيّن القيمة الصحيحة.
+  - type: input
+    id: record
+    attributes:
+      label: Record / السجل
+      description: Filled in automatically when you use the link on the site.
+    validations:
+      required: true
+  - type: input
+    id: page
+    attributes:
+      label: Page link / رابط الصفحة
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is wrong, and what should it be? / ما الخطأ وما الصحيح؟
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: Source (DOI, PMID or link, with page or table) / المصدر
+  - type: input
+    id: contact
+    attributes:
+      label: Your name or affiliation (optional) / الاسم أو الجهة (اختياري)

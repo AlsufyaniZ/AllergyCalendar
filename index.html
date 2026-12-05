@@ -26,6 +26,10 @@
 <main id="app">
   <section id="view-map" class="view">
     <div class="mapcol">
+      <div class="searchbar" role="search">
+        <input id="q" type="search" autocomplete="off" placeholder="Search an allergen: Salsola, ركب الجمل, النجيل…" aria-label="Search an allergen by scientific, Arabic or local name" aria-controls="qres" aria-expanded="false" role="combobox">
+        <div id="qres" class="qres" role="listbox" hidden></div>
+      </div>
       <div class="picker">
         <label for="placeSelect">Area</label>
         <select id="placeSelect"></select>
@@ -44,11 +48,13 @@
 
 <footer class="foot">
   Reference tool built from studies published 1989–2025. It does not replace local testing or clinical judgement.
+  <span class="footlinks"><a href="https://github.com/AlsufyaniZ/AllergyCalendar/issues/new?template=correction.yml" target="_blank" rel="noopener">⚑ Report an error</a> · <a href="https://github.com/AlsufyaniZ/AllergyCalendar/issues/new?template=addition.yml" target="_blank" rel="noopener">＋ Suggest a study or name</a></span>
 </footer>
 
 <script src="data/data.js"></script>
 <script src="data/names.js"></script>
 <script src="data/geo.js"></script>
+<script src="data/cross.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

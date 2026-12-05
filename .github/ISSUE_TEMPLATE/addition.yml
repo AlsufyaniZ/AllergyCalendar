@@ -1,0 +1,40 @@
+name: Suggest a study or a name
+description: A published study, an Arabic or local plant name, or a feature to add.
+title: "[Addition] "
+labels: ["addition"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Only published data are added. Please give a DOI, PMID or a link we can check.
+        نضيف البيانات المنشورة فقط. أرفق DOI أو PMID أو رابطاً يمكن التحقق منه.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What are you suggesting? / نوع الاقتراح
+      options:
+        - Pollen or spore study / دراسة حبوب لقاح أو جراثيم فطرية
+        - Sensitization study / دراسة حساسية
+        - Arabic or local plant name / اسم عربي أو محلي لنبات
+        - Cross-reactivity source / مصدر تفاعل متصالب
+        - Feature or design idea / فكرة لميزة أو تصميم
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: Source (DOI, PMID or link) / المصدر
+  - type: input
+    id: place
+    attributes:
+      label: City or region / المدينة أو المنطقة
+  - type: textarea
+    id: details
+    attributes:
+      label: Details / التفاصيل
+    validations:
+      required: true
+  - type: input
+    id: contact
+    attributes:
+      label: Your name or affiliation (optional) / الاسم أو الجهة (اختياري)

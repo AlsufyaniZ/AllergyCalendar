@@ -7,6 +7,9 @@ A quick reference for allergy practitioners in Saudi Arabia and the Gulf. It sho
 - Opens on all of Saudi Arabia. Zone and country views group records by plant, so each plant appears once with a combined monthly strip; tap it to see each city and study.
 - A map of Saudi Arabia and the Gulf states drawn from real province outlines, with each zone coloured where it lies. Choose a city, or a zone of places with a similar environment.
 - Arabic and local plant names, each local name tied to the published source that prints it (`#/names`).
+- **Allergen search** by scientific, Arabic or local name, opening an allergen page: zones × months, sensitization (including values mentioned inside other results), cross-reactivity notes with sources, and all names.
+- **Month slider** with play button: the map colours zones by how many pollen types are high in the chosen month (or by one allergen's level on its page).
+- **Report / suggest** links on every record open GitHub issue forms (`.github/ISSUE_TEMPLATE`).
 - **High in [month]**: the allergens that a study reports at a high or peak level in the month you choose.
 - **Seasons**: a 12-month strip for each study's data. Tap a row to see its units, sampling years, method, source and cautions.
 - **Sensitization**: skin-prick and IgE positivity by study. Each result shows its own denominator.
@@ -35,6 +38,7 @@ python3 -m http.server 8000
 | `js/app.js` | Map, routing and rendering |
 | `data/data.js` | Evidence data: zones, places, studies, seasons, sensitization |
 | `data/names.js` | Arabic names and local synonyms with their sources |
+| `data/cross.js` | Cross-reactivity notes and their papers |
 | `data/geo.js` | Country and province outlines (Natural Earth 1:10m, public domain), simplified |
 
 ## Updating the data

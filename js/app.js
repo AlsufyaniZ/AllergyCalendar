@@ -21,6 +21,9 @@
   SEASONS.forEach((r, i) => { r.id = "r" + i; });
 
   const state = { kind: "country", id: "sa", scope: "city", tab: "seasons", month: new Date().getMonth() };
+  state.mapMode = "zones"; // zones | heat
+  const REPO = "https://github.com/AlsufyaniZ/AllergyCalendar";
+  const CROSS = window.CROSS || [];
   const COUNTRY = {
     sa:  { name: "Saudi Arabia", ar: "المملكة العربية السعودية", test: p => p.country === "Saudi Arabia", note: "All Saudi studies. Choose a zone or a city on the map to narrow down." },
     all: { name: "Saudi Arabia and the Gulf", ar: "السعودية ودول الخليج", test: () => true, note: "All studies on this site. Choose a zone or a city on the map to narrow down." }
@@ -113,9 +116,21 @@
     }).join("");
   }
 
+  /* ---------- report ---------- */
+  function reportUrl(record, kind) {
+    const tpl = kind === "addition" ? "addition.yml" : "correction.yml";
+    const q = new URLSearchParams({ template: tpl });
+    if (kind !== "addition") { q.set("title", "[Correction] " + record.slice(0, 80)); q.set("record", record); q.set("page", location.href); }
+    return `${REPO}/issues/new?${q.toString()}`;
+  }
+  function reportLink(record, kind, label) {
+    return `<a class="report" href="${reportUrl(record, kind)}" target="_blank" rel="noopener">⚑ ${esc(label || (kind === "addition" ? "Suggest an addition" : "Report a problem"))}</a>`;
+  }
+
   /* ---------- selection ---------- */
   function currentPlaces() {
     if (state.kind === "country") return PLACES.filter(COUNTRY[state.id].test).map(p => p.id);
+    if (state.kind === "plant") return PLACES.map(p => p.id);
     if (state.kind === "zone") return placesInZone(state.id).map(p => p.id);
     if (state.scope === "zone") return placesInZone(placeById[state.id].zone).map(p => p.id);
     return [state.id];
@@ -155,7 +170,7 @@
     const regionZone = {};
     Object.entries(ZREG).forEach(([z, list]) => list.forEach(code => { regionZone[code] = z; }));
     let svg = `<svg viewBox="0 0 ${G.W} ${G.H}" role="img" aria-label="Map of Saudi Arabia and the Gulf states with allergy zones. Choose a zone or a city.">
-      <defs>${Object.values(ZCUT).map(c => `<clipPath id="clip-${c.within}"><path d="${R[c.within].d}"/></clipPath>`).join("")}</defs>
+      <defs><pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#efebe2"/><line x1="0" y1="0" x2="0" y2="8" stroke="#d6cfbf" stroke-width="3"/></pattern>${Object.values(ZCUT).map(c => `<clipPath id="clip-${c.within}"><path d="${R[c.within].d}"/></clipPath>`).join("")}</defs>
       <rect class="sea-bg" x="0" y="0" width="${G.W}" height="${G.H}"/>`;
     Object.entries(G.countries).forEach(([c, d]) => { if (!["SAU","KWT","BHR","QAT","ARE","OMN"].includes(c)) svg += `<path class="nb" d="${d}"/>`; });
     // provinces
@@ -185,6 +200,14 @@
         <text class="lbl" x="${x + dx}" y="${y + dy}" text-anchor="${a}">${esc(p.name.replace(" / Dhahran", ""))}</text></g>`;
     });
     svg += `</svg>`;
+    svg += `<div class="mbar">
+      <button class="play" id="playBtn" aria-label="Play months">▶</button>
+      <input type="range" id="monthRange" min="0" max="11" step="1" value="${state.month}" aria-label="Month">
+      <output id="monthOut">${MFULL[state.month]}</output>
+      <div class="mmode" role="group" aria-label="Map colours"><button data-mode="zones">Zones</button><button data-mode="heat">Pollen this month</button></div>
+    </div>
+    <div class="mticks" aria-hidden="true">${M.map(m => `<span>${m[0]}</span>`).join("")}</div>
+    <div class="heatkey" id="heatKey"></div>`;
     svg += `<div class="zlegend">${ZONES.map(z => `<button class="zchip" data-z="${z.id}" style="--zc:${z.color}"><i></i><span>${esc(z.name)}</span><span class="ar" lang="ar">${esc(z.ar)}</span></button>`).join("")}<span class="zchip nodatakey"><i></i>No published data</span></div>`;
     el.innerHTML = svg;
     const act = e => {
@@ -195,6 +218,68 @@
     el.addEventListener("click", act);
     el.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); act(e); } });
   }
+  /* ---------- month heat ---------- */
+  const HEAT = ["#fbf3dc", "#f6d58e", "#eea64c", "#d9692b", "#a93a1f"];
+  function rowsForPlant(id) { return SEASONS.filter(r => namesFor(r.t).some(n => n.id === id)); }
+  function zoneHeat(zid, m) {
+    const pids = new Set(placesInZone(zid).map(p => p.id));
+    let rows = SEASONS.filter(r => r.p.some(x => pids.has(x)));
+    if (state.kind === "plant") {
+      rows = rows.filter(r => namesFor(r.t).some(n => n.id === state.id));
+      const ls = rows.map(r => level(r, m)).filter(l => l != null);
+      if (!ls.length) return { bucket: null, text: "not reported this month" };
+      const l = Math.max(...ls);
+      return { bucket: l, text: ["none", "low", "moderate", "high", "peak"][l] + " (highest level reported)" };
+    }
+    rows = rows.filter(r => r.g !== "fungus");
+    const withM = rows.filter(r => r.v[m] != null);
+    if (!withM.length) return { bucket: null, text: "no monthly pollen data" };
+    const high = new Set(withM.filter(r => level(r, m) >= 3).map(r => plantLabel([r])));
+    const n = high.size;
+    return { bucket: n === 0 ? 0 : n === 1 ? 1 : n === 2 ? 2 : n <= 4 ? 3 : 4, text: n ? `${n} pollen type${n > 1 ? "s" : ""} high: ${[...high].slice(0, 6).join(", ")}${n > 6 ? "…" : ""}` : "no pollen type high" };
+  }
+  function paintMap() {
+    const heat = state.mapMode === "heat" || state.kind === "plant";
+    const geo = $("#map");
+    geo.classList.toggle("heatmode", heat);
+    document.querySelectorAll(".mmode button").forEach(b => b.classList.toggle("on", b.dataset.mode === (heat ? "heat" : "zones")));
+    $("#monthRange").value = state.month; $("#monthOut").textContent = MFULL[state.month];
+    $("#monthSelect").value = state.month;
+    const cache = {};
+    document.querySelectorAll(".zone").forEach(t => {
+      const z = t.dataset.z;
+      const title = t.querySelector("title");
+      if (!t.dataset.t0) t.dataset.t0 = title ? title.textContent : "";
+      if (!heat) { t.style.fill = ""; if (title) title.textContent = t.dataset.t0; return; }
+      const h = cache[z] || (cache[z] = zoneHeat(z, state.month));
+      t.style.fill = h.bucket == null ? "url(#hatch)" : HEAT[h.bucket];
+      if (title) title.textContent = `${zoneById[z].name} — ${MFULL[state.month]}: ${h.text}`;
+    });
+    const key = $("#heatKey");
+    if (!heat) { key.innerHTML = ""; return; }
+    key.innerHTML = state.kind === "plant"
+      ? `<b>${esc(plantName(state.id))}</b> in ${MFULL[state.month]}: ${["none", "low", "moderate", "high", "peak"].slice(1).map((t, i) => `<span><i style="background:${HEAT[i + 1]}"></i>${t}</span>`).join("")}<span><i class="hk-na"></i>not reported</span>`
+      : `Pollen types at a high or peak level in ${MFULL[state.month]}: ${["0", "1", "2", "3–4", "5+"].map((t, i) => `<span><i style="background:${HEAT[i]}"></i>${t}</span>`).join("")}<span><i class="hk-na"></i>no monthly data</span>`;
+  }
+  let playTimer = null;
+  function stopPlay() { if (playTimer) { clearInterval(playTimer); playTimer = null; $("#playBtn").textContent = "▶"; $("#playBtn").setAttribute("aria-label", "Play months"); } }
+  function setMonth(m) { state.month = m; paintMap(); renderPanel(); }
+  function initMonthBar() {
+    $("#monthRange").addEventListener("input", e => { stopPlay(); if (state.kind !== "plant") state.mapMode = "heat"; setMonth(+e.target.value); });
+    $("#playBtn").addEventListener("click", () => {
+      if (playTimer) return stopPlay();
+      if (state.kind !== "plant") state.mapMode = "heat";
+      $("#playBtn").textContent = "❚❚"; $("#playBtn").setAttribute("aria-label", "Pause");
+      playTimer = setInterval(() => setMonth((state.month + 1) % 12), 1300);
+      setMonth((state.month + 1) % 12);
+    });
+    document.querySelectorAll(".mmode button").forEach(b => b.addEventListener("click", () => {
+      stopPlay(); state.mapMode = b.dataset.mode;
+      if (state.kind === "plant" && b.dataset.mode === "zones") { go("#/country/sa"); return; }
+      paintMap();
+    }));
+  }
+
   function updateMarkers() {
     const zone = currentZone();
     const pids = new Set(currentPlaces());
@@ -209,15 +294,76 @@
       g.classList.toggle("inscope", !sel && pids.has(g.dataset.p));
       if (sel) g.parentNode.appendChild(g);
     });
+    paintMap();
   }
   function scrollPanelOnMobile() {
     if (window.matchMedia("(max-width: 979px)").matches) setTimeout(() => $("#panel").scrollIntoView({ behavior: "smooth", block: "start" }), 50);
   }
 
+  /* ---------- search ---------- */
+  const norm = t => String(t).toLowerCase()
+    .replace(/[\u064B-\u0652\u0670\u0640]/g, "").replace(/[أإآٱ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي")
+    .replace(/(^|\s)ال/g, "$1").replace(/[()،,؛:;.]/g, " ").replace(/\s+/g, " ").trim();
+  let SINDEX = null;
+  function buildIndex() {
+    SINDEX = NAMES.map(n => {
+      const names = [n.sci, n.ar || "", ...n.local.flatMap(l => String(l.ar || "").split(/[،,؛]\s*/).concat(l.lat ? String(l.lat).split(/,\s*/) : [])
+        .map(x => x.replace(/^.*?:\s*/, "").trim()).filter(Boolean).map(x => l.other ? `${x} — ${l.where}` : x))]
+        .map(x => x.replace(/^.*?:\s*/, "").trim()).filter(Boolean);
+      // also taxon strings from the data that map to this entry
+      SEASONS.forEach(r => { if (namesFor(r.t).some(x => x.id === n.id) && !names.includes(r.t)) names.push(r.t); });
+      SENS.forEach(r => { if (namesFor(r.a).some(x => x.id === n.id) && !names.includes(r.a)) names.push(r.a); });
+      return { n, names, keys: names.map(norm) };
+    }).filter(e => plantHasData(e.n.id));
+  }
+  function plantHasData(id) {
+    const re = NAMES.find(n => n.id === id).re;
+    return SEASONS.some(r => namesFor(r.t).some(n => n.id === id)) || SENS.some(r => namesFor(r.a).some(n => n.id === id) || (r.note && re.test(r.note)));
+  }
+  function searchNames(q) {
+    const nq = norm(q);
+    if (nq.length < 2) return [];
+    const out = [];
+    SINDEX.forEach(e => {
+      let best = -1, hit = "";
+      e.keys.forEach((k, i) => {
+        const words = k.split(" ");
+        const sc = k === nq ? 3 : k.startsWith(nq) || words.some(w => w.startsWith(nq)) ? 2 : k.includes(nq) ? 1 : -1;
+        if (sc > best) { best = sc; hit = e.names[i]; }
+      });
+      if (best >= 0) out.push({ e, best, hit });
+    });
+    return out.sort((a, b) => b.best - a.best || a.e.n.sci.localeCompare(b.e.n.sci)).slice(0, 8);
+  }
+  function plantName(id) { const n = NAMES.find(x => x.id === id); return n ? n.sci : id; }
+  function initSearch() {
+    buildIndex();
+    const inp = $("#q"), box = $("#qres");
+    let items = [], cur = -1;
+    const close = () => { box.hidden = true; inp.setAttribute("aria-expanded", "false"); cur = -1; };
+    const pick = i => { const it = items[i]; if (!it) return; close(); inp.value = ""; inp.blur(); state.tab = "seasons"; go("#/plant/" + it.e.n.id); scrollPanelOnMobile(); };
+    const draw = () => {
+      if (!items.length) { box.innerHTML = `<div class="qnone">No match. Try a scientific name (Salsola) or an Arabic name (ركب الجمل).</div>`; box.hidden = !inp.value.trim(); return; }
+      box.innerHTML = items.map((it, i) => `<div class="qitem${i === cur ? " cur" : ""}" role="option" id="qo${i}" data-i="${i}" aria-selected="${i === cur}">
+        <b>${esc(it.e.n.sci)}</b>${it.e.n.ar ? ` <span lang="ar" dir="rtl">${esc(it.e.n.ar)}</span>` : ""}
+        ${norm(it.hit) !== norm(it.e.n.sci) && it.hit !== it.e.n.ar ? `<div class="qhit">matches: <span lang="ar" dir="auto">${esc(it.hit)}</span></div>` : ""}</div>`).join("");
+      box.hidden = false; inp.setAttribute("aria-expanded", "true");
+    };
+    inp.addEventListener("input", () => { items = searchNames(inp.value); cur = items.length ? 0 : -1; draw(); });
+    inp.addEventListener("keydown", e => {
+      if (e.key === "ArrowDown") { e.preventDefault(); cur = Math.min(items.length - 1, cur + 1); draw(); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); cur = Math.max(0, cur - 1); draw(); }
+      else if (e.key === "Enter") { e.preventDefault(); pick(cur < 0 ? 0 : cur); }
+      else if (e.key === "Escape") close();
+    });
+    box.addEventListener("mousedown", e => { const it = e.target.closest(".qitem"); if (it) { e.preventDefault(); pick(+it.dataset.i); } });
+    inp.addEventListener("blur", () => setTimeout(close, 150));
+  }
+
   /* ---------- pickers ---------- */
   function initPickers() {
     const ps = $("#placeSelect");
-    ps.innerHTML = `<optgroup label="Country"><option value="country:sa">All Saudi Arabia</option><option value="country:all">Saudi Arabia + Gulf states</option></optgroup>` + ZONES.map(z => {
+    ps.innerHTML = `<option value="" disabled hidden>Allergen view — choose an area</option><optgroup label="Country"><option value="country:sa">All Saudi Arabia</option><option value="country:all">Saudi Arabia + Gulf states</option></optgroup>` + ZONES.map(z => {
       const opts = placesInZone(z.id).filter(p => hasData(p.id) && p.ll)
         .map(p => `<option value="place:${p.id}">${esc(p.name)}</option>`).join("");
       return `<optgroup label="${esc(z.name)}"><option value="zone:${z.id}">All of ${esc(z.name)}</option>${opts}</optgroup>`;
@@ -226,15 +372,97 @@
     const ms = $("#monthSelect");
     ms.innerHTML = MFULL.map((m, i) => `<option value="${i}">${m}${i === new Date().getMonth() ? " (now)" : ""}</option>`).join("");
     ms.value = state.month;
-    ms.addEventListener("change", () => { state.month = +ms.value; renderPanel(); });
+    ms.addEventListener("change", () => { stopPlay(); setMonth(+ms.value); });
   }
   function syncPickers() {
-    $("#placeSelect").value = `${state.kind}:${state.id}`;
+    $("#placeSelect").value = state.kind === "plant" ? "" : `${state.kind}:${state.id}`;
   }
 
   /* ---------- panel ---------- */
+  function noteClauses(note, re) {
+    return String(note || "").split(/[;]\s*|,\s+(?=[A-Z])|\.\s+/).filter(c => re.test(c) && /\d/.test(c)).map(c => c.trim().replace(/\.$/, ""));
+  }
+  function crossFor(ids) { return CROSS.filter(c => c.ids.some(i => ids.includes(i))); }
+  function renderCross(list) {
+    if (!list.length) return `<p class="sub">No cross-reactivity note for this allergen yet.</p>`;
+    return list.map(c => `<article class="study cross"><header><h3>${esc(c.title)}</h3></header>
+      <div class="arn" lang="ar" dir="rtl">${esc(c.ar)}</div>
+      <p>${esc(c.text)}</p><p class="use"><b>In practice:</b> ${esc(c.use)}</p>
+      <ul class="refs">${c.refs.map(r => `<li><a href="${r.doi ? "https://doi.org/" + r.doi : "https://pubmed.ncbi.nlm.nih.gov/" + r.pmid + "/"}" target="_blank" rel="noopener">${esc(r.cite)}</a> — ${esc(r.title)}. <i>${esc(r.journal)}</i>${r.read === "abstract" ? ' <span class="gen">(summary based on the abstract)</span>' : ""}</li>`).join("")}</ul>
+      ${reportLink("Cross-reactivity: " + c.title, "correction")}</article>`).join("");
+  }
+  const FAMILY = { salsola: "chenofam", chenopodium: "chenofam", amaranthus: "chenofam", atriplex: "chenofam", suaeda: "chenofam", bassia: "chenofam",
+    cynodon: "grass", prosopis: "legum", acacia: "legum", juniperus: "cupressaceae", olea: "oleaceae", fraxinus: "oleaceae", artemisia: "compositae", ambrosia: "compositae" };
+  function zoneGrid(rows, g) {
+    const zrows = ZONES.map(z => {
+      const pids = new Set(placesInZone(z.id).map(p => p.id));
+      const zr = rows.filter(r => r.p.some(x => pids.has(x)) && hasMonths(r));
+      return zr.length ? { z, zr } : null;
+    }).filter(Boolean);
+    if (!zrows.length) return "";
+    let h = `<div class="zgrid"><div class="zg-h"></div>${M.map((m, i) => `<div class="zg-m${i === state.month ? " cur" : ""}">${m[0]}<span class="m2">${m.slice(1)}</span></div>`).join("")}`;
+    zrows.forEach(({ z, zr }) => {
+      h += `<a class="zg-z" href="#/zone/${z.id}"><i style="background:${z.color}"></i>${esc(z.name)}</a>` + M.map((m, i) => {
+        const ls = zr.map(r => level(r, i)).filter(l => l != null);
+        const cur = i === state.month ? " cur" : "";
+        if (!ls.length) return `<span class="c na${cur}" title="${m}: not reported"></span>`;
+        const l = Math.max(...ls);
+        return `<span class="c l${l}${cur}" style="background:rgba(${g.rgb},${ALPHA[l]})" title="${esc(z.name)}, ${m}: highest level ${l}/4"></span>`;
+      }).join("");
+    });
+    return h + "</div>";
+  }
+  function renderPlantPage() {
+    const n = NAMES.find(x => x.id === state.id);
+    const rows = rowsForPlant(n.id);
+    const famId = FAMILY[n.id], fam = famId ? NAMES.find(x => x.id === famId) : null;
+    const famRows = fam ? rowsForPlant(famId).filter(r => !rows.includes(r)) : [];
+    const sensMain = SENS.filter(r => namesFor(r.a).some(x => x.id === n.id));
+    const sensNote = SENS.filter(r => !sensMain.includes(r) && r.note && n.re.test(r.note))
+      .map(r => ({ r, clauses: noteClauses(r.note, n.re) })).filter(x => x.clauses.length);
+    const cross = crossFor([n.id]);
+    const words = arWords(n);
+    let h = `<div class="placehead"><h1>${esc(n.sci)} ${n.ar ? `<span class="arh" lang="ar" dir="rtl">${esc(n.ar)}</span>` : ""}</h1></div>`;
+    if (words.length > 1) h += `<div class="arn big" lang="ar" dir="rtl">${words.slice(0, 14).map(esc).join(" · ")}${words.length > 14 ? " …" : ""}</div>`;
+    const g = GROUPS.find(x => x.id === ((rows[0] || famRows[0] || {}).g)) || GROUPS[0];
+    h += `<section class="now"><h2>When and where it is in the air</h2>`;
+    const g1 = zoneGrid(rows, g), g2 = fam ? zoneGrid(famRows, g) : "";
+    if (g1) h += g1 + `<p class="combonote">Highest level any study reports for this plant in each zone.</p>`;
+    else h += `<p class="empty">No monthly air-sampling data name this plant itself.</p>`;
+    if (g2) h += `<h3 class="famh">Family level: ${esc(fam.sci)}</h3>` + g2 + `<p class="combonote">Counts of the whole family, which may include this plant and its relatives.</p>`;
+    h += `</section>`;
+    const nSens = sensMain.length + sensNote.length;
+    const tabs = [["seasons", "Seasons", rows.length + famRows.length], ["sens", "Sensitization", nSens], ["cross", "Cross-reactivity", cross.length], ["names", "Names", n.local.length]];
+    if (!tabs.some(t => t[0] === state.tab)) state.tab = "seasons";
+    h += `<div class="tabs" role="tablist">` + tabs.map(([id, name, c]) =>
+      `<button role="tab" aria-selected="${state.tab === id}" data-tab="${id}" class="${state.tab === id ? "on" : ""}">${name}<span class="count">${c}</span></button>`).join("") + "</div>";
+    if (state.tab === "seasons") {
+      h += rows.length ? renderSeasons(rows) : `<p class="sub">No air-sampling records name this allergen itself.</p>`;
+      if (famRows.length) h += `<h3 class="famh">Family-level records: ${esc(fam.sci)}</h3>` + renderSeasons(famRows);
+    } else if (state.tab === "sens") {
+      h += sensMain.length ? renderSensByAllergen(sensMain) : "";
+      if (sensNote.length) {
+        h += `<article class="study"><header><h3>Also reported inside other results</h3><span class="badge">${sensNote.length}</span></header>
+          <p class="pop">These studies list this allergen among their other results. Each line keeps the study's own wording and denominator.</p>`;
+        sensNote.forEach(({ r, clauses }) => {
+          h += `<div class="bar"><span class="lab"><b>${esc(placeById[r.p].name)}</b> · ${citeLink(r.s)}${badges(r.s)}</span><span class="pct"></span>
+            <span class="den">${clauses.map(esc).join(" · ")}</span><span class="den">${esc(r.pop)}, n = ${r.n} · ${esc(r.test)} · Denominator: ${esc(r.den)}</span></div>`;
+        });
+        h += `</article>`;
+      }
+      if (!nSens) h += `<p class="sub">No sensitization data for this allergen.</p>`;
+    } else if (state.tab === "cross") {
+      h += renderCross(cross);
+    } else {
+      h += `<div class="study">${arDetail(n.sci) || `<p class="sub">No published local name yet.</p>`}</div>`;
+    }
+    h += `<p class="reportline">${reportLink("Allergen page: " + n.sci, "correction", "Report an error on this page")} · ${reportLink("", "addition", "Suggest a study or a name")}</p>`;
+    return h;
+  }
+
   function renderPanel() {
     const panel = $("#panel");
+    if (state.kind === "plant") { panel.innerHTML = renderPlantPage(); return; }
     const zone = zoneById[currentZone()] || null;
     const pids = currentPlaces();
     const rows = SEASONS.filter(r => r.p.some(x => pids.includes(x)));
@@ -339,7 +567,8 @@
       <div class="rl"><span class="tx">${esc(label)}</span><span class="meta">${list.length} records · ${places.length} place${places.length > 1 ? "s" : ""} ▾</span></div>
       ${arLine(label)}${strip}
       <div class="combonote">${withMonths.length ? "Combined: highest level any study reports for each month. " : ""}${esc(places.join(", "))}</div></summary>
-      <div class="subrows">${list.map(r => renderRow(r, g, true)).join("")}</div></details>`;
+      <div class="subrows">${list.map(r => renderRow(r, g, true)).join("")}
+        ${NAMES.some(n => n.id === plantKey(list[0].t)) ? `<a class="pagelink" href="#/plant/${plantKey(list[0].t)}">Open the full allergen page (sensitization, cross-reactivity, names) →</a>` : ""}</div></details>`;
   }
 
   function renderRow(r, g, sub) {
@@ -372,7 +601,9 @@
           <dt>Source</dt><dd>${citeLink(r.s)} — ${esc(s.title)}. <i>${esc(s.journal)}</i></dd>
           ${r.n ? `<dt>Note</dt><dd>${esc(r.n)}</dd>` : ""}
           ${s.flag ? `<dt>Caution</dt><dd>${esc(s.flag)}</dd>` : ""}
+          ${crossFor(namesFor(r.t).map(x => x.id)).length ? `<dt>Cross-reactivity</dt><dd>${crossFor(namesFor(r.t).map(x => x.id)).map(c => `<a href="#/plant/${c.ids.find(i => namesFor(r.t).some(x => x.id === i))}/cross">${esc(c.title)}</a>`).join("<br>")}</dd>` : ""}
         </dl>
+        <div class="reportline">${reportLink(`${r.t} — ${r.p.map(x => placeById[x].name).join(", ")} — ${s.cite}`, "correction", "Report a problem with this record")}</div>
       </div></details>`;
   }
 
@@ -466,6 +697,8 @@
       <p>A quick reference for allergy practitioners in Saudi Arabia and the Gulf. It brings together what published studies report about <b>when</b> pollen and mould spores are in the air, and <b>how often</b> patients in each area are sensitized to them.</p>
       <h2>How to use it</h2>
       <ul>
+        <li><b>Search</b> any allergen by its scientific, Arabic or local name (for example Salsola, الحرض or ركب الجمل). Its page shows when and where it is in the air, sensitization results, cross-reactivity notes and all its names.</li>
+        <li>Move the <b>month slider</b> under the map, or press ▶, to colour the zones by how many pollen types are high that month. On an allergen page the map shows that allergen alone.</li>
         <li>Pick a city or a zone on the map or from the <b>Area</b> list. Zones group places with a similar environment and similar data.</li>
         <li><b>High in [month]</b> lists the allergens that at least one study reports at a high or peak level in the chosen month.</li>
         <li><b>Seasons</b> shows each study's monthly data as a strip of 12 months. Colour is relative <i>within that row</i>: rows use different units (counts per m³, share of all pollen, or abundance classes), so compare shapes, not shades between rows. Tap a row for the unit, years, method and source.</li>
@@ -484,6 +717,8 @@
         <li>Dust storms damage and hide pollen grains, so counts are underestimates.</li>
         <li>Many cities have no published data at all. A blank month means “not reported”, not “no pollen”.</li>
       </ul>
+      <h2>Corrections and suggestions</h2>
+      <p>Every record has a <b>⚑ Report a problem</b> link, and the footer has links to report an error or suggest a study or a name. They open a short form on GitHub (a free GitHub account is needed). Please include the DOI, PMID or page of the source.</p>
       <h2>Disclaimer</h2>
       <p>This is a summary of published research for clinicians. It is not a substitute for local testing, clinical history or judgement.</p>
       <p class="sub">Data version: evidence sheet revision 17 (December 2026).</p>`;
@@ -504,11 +739,17 @@
       state.kind = "place"; state.id = parts[1];
     } else if (page === "zone" && zoneById[parts[1]]) { state.kind = "zone"; state.id = parts[1]; }
     else if (page === "country" && COUNTRY[parts[1]]) { state.kind = "country"; state.id = parts[1]; }
+    else if (page === "plant" && NAMES.some(n => n.id === parts[1])) {
+      if (parts[2]) state.tab = parts[2];
+      else if (!(state.kind === "plant" && state.id === parts[1])) state.tab = "seasons";
+      state.kind = "plant"; state.id = parts[1];
+    }
     Object.entries(views).forEach(([k, el]) => { el.hidden = k !== nav; });
     document.querySelectorAll("[data-nav]").forEach(a => a.classList.toggle("on", a.dataset.nav === nav));
     if (nav === "map") {
+      if (state.kind !== "plant" && page !== "") { /* keep chosen map mode */ }
       syncPickers(); updateMarkers(); renderPanel();
-      document.title = (state.kind === "place" ? placeById[state.id].name : state.kind === "zone" ? zoneById[state.id].name : COUNTRY[state.id].name) + " · Gulf Allergen Calendar";
+      document.title = (state.kind === "place" ? placeById[state.id].name : state.kind === "zone" ? zoneById[state.id].name : state.kind === "plant" ? plantName(state.id) : COUNTRY[state.id].name) + " · Gulf Allergen Calendar";
     } else {
       document.title = ({ sources: "Sources", names: "Arabic names", about: "About" }[nav]) + " · Gulf Allergen Calendar";
       window.scrollTo(0, 0);
@@ -531,6 +772,8 @@
 
   initPickers();
   initMap();
+  initMonthBar();
+  initSearch();
   renderSources();
   renderAbout();
   renderNames();
