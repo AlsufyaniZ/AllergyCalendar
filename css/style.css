@@ -240,3 +240,14 @@ details.row > summary:hover { background: #fafbf9; }
   .nav { gap: 0; }
   .nav a { padding: 7px 8px; }
 }
+/* Grouped plant cards (zone / country view) */
+details.pcard > summary .meta { color: var(--brand); font-weight: 600; }
+details.pcard[open] > summary .meta { opacity: .7; }
+.combonote { font-size: 12px; color: var(--ink-3); margin-top: 6px; }
+.subrows { background: #f8f9f7; border-top: 1px dashed var(--line); padding: 2px 0 4px 10px; border-left: 3px solid #e6e9e4; margin: 0 0 6px 16px; border-radius: 0 0 0 8px; }
+.subrows details.row > summary { padding: 8px 12px; }
+.subrows .rl .tx { font-size: 14px; }
+.subrows .strip .c { height: 20px; font-size: 9.5px; }
+.subtx { color: var(--ink-2); }
+details.more { grid-column: 1 / -1; font-size: 13px; color: var(--ink-2); }
+details.more > summary { cursor: pointer; color: #1d6b5b; font-size: 12.5px; }

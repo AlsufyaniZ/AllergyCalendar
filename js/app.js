@@ -20,7 +20,11 @@
   const placeById = Object.fromEntries(PLACES.map(p => [p.id, p]));
   SEASONS.forEach((r, i) => { r.id = "r" + i; });
 
-  const state = { kind: "place", id: "riyadh", scope: "city", tab: "seasons", month: new Date().getMonth() };
+  const state = { kind: "country", id: "sa", scope: "city", tab: "seasons", month: new Date().getMonth() };
+  const COUNTRY = {
+    sa:  { name: "Saudi Arabia", ar: "المملكة العربية السعودية", test: p => p.country === "Saudi Arabia", note: "All Saudi studies. Choose a zone or a city on the map to narrow down." },
+    all: { name: "Saudi Arabia and the Gulf", ar: "السعودية ودول الخليج", test: () => true, note: "All studies on this site. Choose a zone or a city on the map to narrow down." }
+  };
 
   /* ---------- helpers ---------- */
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -78,21 +82,25 @@
     return found;
   }
   function arWords(n) {
+    // Short list for the line under a row: general name first, then each published name once.
+    // Names of other species (other: true) are kept for the detail view only.
     const w = [];
-    if (n.ar) w.push(n.ar);
-    n.local.forEach(l => { const t = l.ar || l.lat; if (t && !w.includes(t)) w.push(t); });
+    const add = t => String(t).split(/[،,؛]\s*/).map(x => x.replace(/^.*?:\s*/, "").trim()).filter(Boolean)
+      .forEach(x => { const k = x.replace(/^ال/, ""); if (!w.some(y => y.replace(/^ال/, "") === k)) w.push(x); });
+    if (n.ar) add(n.ar);
+    n.local.filter(l => !l.other).forEach(l => add(l.ar || l.lat || ""));
     return w;
   }
   function arLine(text, max) {
     const words = [];
     namesFor(text).forEach(n => arWords(n).forEach(w => { if (!words.includes(w)) words.push(w); }));
     if (!words.length) return "";
-    const shown = words.slice(0, max || 5);
+    const shown = words.slice(0, max || 6);
     return `<div class="arn" lang="ar" dir="rtl">${shown.map(esc).join(" · ")}${words.length > shown.length ? " …" : ""}</div>`;
   }
-  function srcLink(key) {
+  function srcLink(key, url) {
     const s = NSRC[key]; if (!s) return "";
-    return `<a href="${s.url}" target="_blank" rel="noopener">${esc(s.cite)}</a>`;
+    return `<a href="${url || s.url}" target="_blank" rel="noopener">${esc(s.cite)}</a>`;
   }
   function arDetail(text) {
     const ns = namesFor(text);
@@ -100,19 +108,20 @@
     return ns.map(n => {
       let h = `<div class="nm"><b>${esc(n.sci)}</b>`;
       if (n.ar) h += ` — <span lang="ar" dir="rtl">${esc(n.ar)}</span> <span class="gen">(general Arabic name)</span>`;
-      if (n.local.length) h += "<ul>" + n.local.map(l => `<li><span lang="ar" dir="rtl" class="arw">${esc(l.ar || "")}</span>${l.lat ? ` <i>${esc(l.lat)}</i>` : ""} · ${esc(l.where)} · ${srcLink(l.src)}${l.note ? ` <span class="gen">${esc(l.note)}</span>` : ""}</li>`).join("") + "</ul>";
+      if (n.local.length) h += "<ul>" + n.local.map(l => `<li><span lang="ar" dir="rtl" class="arw">${esc(l.ar || "")}</span>${l.lat ? ` <i>${esc(l.lat)}</i>` : ""} · ${esc(l.where)} · ${srcLink(l.src, l.url)}${l.note ? ` <span class="gen">${esc(l.note)}</span>` : ""}</li>`).join("") + "</ul>";
       return h + "</div>";
     }).join("");
   }
 
   /* ---------- selection ---------- */
   function currentPlaces() {
+    if (state.kind === "country") return PLACES.filter(COUNTRY[state.id].test).map(p => p.id);
     if (state.kind === "zone") return placesInZone(state.id).map(p => p.id);
     if (state.scope === "zone") return placesInZone(placeById[state.id].zone).map(p => p.id);
     return [state.id];
   }
-  function currentZone() { return state.kind === "zone" ? state.id : placeById[state.id].zone; }
-  const multi = () => state.kind === "zone" || state.scope === "zone";
+  function currentZone() { return state.kind === "zone" ? state.id : state.kind === "place" ? placeById[state.id].zone : null; }
+  const multi = () => state.kind !== "place" || state.scope === "zone";
 
   /* ---------- map (real outlines, schematic zones) ---------- */
   const G = window.GEO;
@@ -154,7 +163,7 @@
       const z = regionZone[code], zc = z ? zoneById[z] : null;
       const title = `${r.n} — ${r.ar}${zc ? " · " + zc.name : " · no published data"}`;
       svg += zc
-        ? `<path class="zone prov" data-z="${z}" d="${r.d}" style="--zc:${zc.color}" tabindex="-1"><title>${esc(title)}</title></path>`
+        ? `<path class="zone prov" data-z="${z}" data-r="${code}" d="${r.d}" style="--zc:${zc.color}" tabindex="-1"><title>${esc(title)}</title></path>`
         : `<path class="prov nodata" d="${r.d}"><title>${esc(title)}</title></path>`;
     });
     // split zones
@@ -189,7 +198,10 @@
   function updateMarkers() {
     const zone = currentZone();
     const pids = new Set(currentPlaces());
-    document.querySelectorAll(".zone").forEach(t => t.classList.toggle("on", t.dataset.z === zone));
+    const ksa = state.kind === "country";
+    document.querySelectorAll(".zone").forEach(t => t.classList.toggle("on", ksa
+      ? (state.id === "all" || (t.dataset.r ? t.dataset.r.startsWith("SA-") : t.dataset.z === "redsea"))
+      : t.dataset.z === zone));
     document.querySelectorAll(".zchip").forEach(t => t.classList.toggle("on", t.dataset.z === zone));
     document.querySelectorAll(".pt").forEach(g => {
       const sel = state.kind === "place" && g.dataset.p === state.id;
@@ -205,7 +217,7 @@
   /* ---------- pickers ---------- */
   function initPickers() {
     const ps = $("#placeSelect");
-    ps.innerHTML = ZONES.map(z => {
+    ps.innerHTML = `<optgroup label="Country"><option value="country:sa">All Saudi Arabia</option><option value="country:all">Saudi Arabia + Gulf states</option></optgroup>` + ZONES.map(z => {
       const opts = placesInZone(z.id).filter(p => hasData(p.id) && p.ll)
         .map(p => `<option value="place:${p.id}">${esc(p.name)}</option>`).join("");
       return `<optgroup label="${esc(z.name)}"><option value="zone:${z.id}">All of ${esc(z.name)}</option>${opts}</optgroup>`;
@@ -223,7 +235,7 @@
   /* ---------- panel ---------- */
   function renderPanel() {
     const panel = $("#panel");
-    const zone = zoneById[currentZone()];
+    const zone = zoneById[currentZone()] || null;
     const pids = currentPlaces();
     const rows = SEASONS.filter(r => r.p.some(x => pids.includes(x)));
     const sens = SENS.filter(r => pids.includes(r.p));
@@ -235,6 +247,10 @@
       h += `<div class="placehead"><h1>${esc(p.name)} <span class="arh" lang="ar" dir="rtl">${esc(p.ar)}</span></h1><span class="zonetag"><i style="background:${zone.color}"></i>${esc(zone.name)} · ${esc(p.country)}</span></div>`;
       h += `<div class="scope" role="group" aria-label="Scope"><button data-scope="city" class="${state.scope === "city" ? "on" : ""}">This city</button><button data-scope="zone" class="${state.scope === "zone" ? "on" : ""}">Whole zone</button></div>`;
       if (p.note) h += `<div class="note"><b>Note:</b> ${esc(p.note)}</div>`;
+    } else if (state.kind === "country") {
+      const c = COUNTRY[state.id];
+      h += `<div class="placehead"><h1>${esc(c.name)} <span class="arh" lang="ar" dir="rtl">${esc(c.ar)}</span></h1></div>`;
+      h += `<p class="sub">${esc(c.note)}</p>`;
     } else {
       const names = placesInZone(zone.id).filter(p => p.ll && hasData(p.id)).map(p => p.name).join(", ");
       h += `<div class="placehead"><h1>${esc(zone.name)} <span class="arh" lang="ar" dir="rtl">${esc(zone.ar)}</span></h1><span class="zonetag"><i style="background:${zone.color}"></i>Zone</span></div>`;
@@ -246,16 +262,17 @@
     const hot = [];
     rows.forEach(r => { const l = level(r, state.month); if (l != null && l >= 3) hot.push(r); });
     const seen = new Set();
-    const hotItems = hot.filter(r => { const k = r.t.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; });
+    const hotItems = hot.filter(r => { const k = plantKey(r.t); if (seen.has(k)) return false; seen.add(k); return true; });
     h += `<section class="now"><h2>High in ${MFULL[state.month]}</h2>`;
     if (hotItems.length) {
       h += "<ul>" + hotItems.map(r => {
         const g = GROUPS.find(x => x.id === r.g);
         const ar = namesFor(r.t).map(n => n.ar || (n.local[0] && n.local[0].ar)).filter(Boolean)[0];
-        return `<li><a href="#" data-open="${r.id}"><i style="background:rgb(${g.rgb})"></i>${esc(r.t)}${ar ? ` <span class="archip" lang="ar" dir="rtl">${esc(ar)}</span>` : ""}</a></li>`;
+        const label = multi() ? plantLabel(rows.filter(x => plantKey(x.t) === plantKey(r.t))) : r.t;
+        return `<li><a href="#" data-open="${r.id}"><i style="background:rgb(${g.rgb})"></i>${esc(label)}${ar ? ` <span class="archip" lang="ar" dir="rtl">${esc(ar)}</span>` : ""}</a></li>`;
       }).join("") + "</ul>";
     } else {
-      h += `<p class="empty">No study in this selection reports a high or peak level for ${MFULL[state.month]}.${!multi() && state.kind === "place" ? " Try “Whole zone”." : ""}</p>`;
+      h += `<p class="empty">No study in this selection reports a high or peak level for ${MFULL[state.month]}.${!multi() ? " Try “Whole zone”." : ""}</p>`;
     }
     h += "</section>";
 
@@ -283,15 +300,52 @@
       gr.sort((a, b) => (hasMonths(b) - hasMonths(a)));
       h += `<div class="cal"><h3><i style="background:rgb(${g.rgb})"></i>${g.name}</h3>`;
       h += `<div class="mhead" aria-hidden="true">${M.map((m, i) => `<span class="${i === state.month ? "cur" : ""}">${m[0]}<span class="m2">${m.slice(1)}</span></span>`).join("")}</div>`;
-      gr.forEach(r => { h += renderRow(r, g); });
+      if (!multi()) gr.forEach(r => { h += renderRow(r, g); });
+      else {
+        const byKey = new Map();
+        gr.forEach(r => { const k = plantKey(r.t); if (!byKey.has(k)) byKey.set(k, []); byKey.get(k).push(r); });
+        [...byKey.values()].sort((a, b) => b.length - a.length || plantLabel(a).localeCompare(plantLabel(b)))
+          .forEach(list => { h += list.length === 1 ? renderRow(list[0], g) : renderPlantCard(list, g); });
+      }
       h += "</div>";
     });
     return h;
   }
 
-  function renderRow(r, g) {
+  function plantKey(t) {
+    const ns = namesFor(t);
+    return ns.length === 1 ? ns[0].id : String(t).toLowerCase();
+  }
+  function plantLabel(list) {
+    const count = {};
+    list.forEach(r => { count[r.t] = (count[r.t] || 0) + 1; });
+    return Object.entries(count).sort((a, b) => b[1] - a[1] || a[0].length - b[0].length)[0][0];
+  }
+  function renderPlantCard(list, g) {
+    const label = plantLabel(list);
+    const places = [...new Set(list.flatMap(r => r.p))].map(x => placeById[x].name);
+    const withMonths = list.filter(hasMonths);
+    let strip = "";
+    if (withMonths.length) {
+      strip = `<div class="strip combo" role="img" aria-label="Highest level reported by any study, by month">` + M.map((m, i) => {
+        const ls = withMonths.map(r => level(r, i)).filter(l => l != null);
+        const cur = i === state.month ? " cur" : "";
+        if (!ls.length) return `<span class="c na${cur}" title="${m}: not reported"></span>`;
+        const l = Math.max(...ls);
+        return `<span class="c l${l}${cur}" style="background:rgba(${g.rgb},${ALPHA[l] || 0.06})" title="${m}: highest level ${l}/4 across ${ls.length} record(s)"></span>`;
+      }).join("") + "</div>";
+    }
+    return `<details class="row pcard"><summary>
+      <div class="rl"><span class="tx">${esc(label)}</span><span class="meta">${list.length} records · ${places.length} place${places.length > 1 ? "s" : ""} ▾</span></div>
+      ${arLine(label)}${strip}
+      <div class="combonote">${withMonths.length ? "Combined: highest level any study reports for each month. " : ""}${esc(places.join(", "))}</div></summary>
+      <div class="subrows">${list.map(r => renderRow(r, g, true)).join("")}</div></details>`;
+  }
+
+  function renderRow(r, g, sub) {
     const s = STUDIES[r.s];
-    const where = multi() ? r.p.map(x => placeById[x].name).join(", ") + " · " : "";
+    const placeNames = r.p.map(x => placeById[x].name).join(", ");
+    const where = multi() && !sub ? placeNames + " · " : "";
     let body;
     if (hasMonths(r)) {
       body = `<div class="strip" role="img" aria-label="${esc(r.t)} by month: ${M.map((m, i) => m + " " + (r.v[i] == null ? "not reported" : r.v[i])).join(", ")}">` +
@@ -306,8 +360,8 @@
       body = `<div class="textonly">${esc(r.pk)}</div>`;
     }
     return `<details class="row" id="${r.id}"><summary>
-      <div class="rl"><span class="tx">${esc(r.t)}</span><span class="meta">${esc(where)}${esc(s.cite)}${badges(r.s)}</span></div>
-      ${arLine(r.t)}${body}</summary>
+      <div class="rl"><span class="tx">${esc(sub ? placeNames : r.t)}</span><span class="meta">${sub ? `<span class="subtx">${esc(r.t)}</span> · ` : ""}${esc(where)}${esc(s.cite)}${badges(r.s)}</span></div>
+      ${sub ? "" : arLine(r.t)}${body}</summary>
       <div class="detail">
         <dl>
           ${namesFor(r.t).length ? `<dt>Arabic names</dt><dd>${arDetail(r.t)}</dd>` : ""}
@@ -322,8 +376,28 @@
       </div></details>`;
   }
 
+  function renderSensByAllergen(sens) {
+    let h = `<div class="caveat"><b>Read each line on its own.</b> Studies used different patients, tests and denominators (all patients tested, or only those who reacted), so a higher bar is not a higher rate in that place. Each line states its denominator.</div>`;
+    const byKey = new Map();
+    sens.forEach(r => { const k = plantKey(r.a); if (!byKey.has(k)) byKey.set(k, []); byKey.get(k).push(r); });
+    [...byKey.values()].sort((a, b) => b.length - a.length).forEach(list => {
+      const label = plantLabel(list.map(r => ({ t: r.a })));
+      list.sort((a, b) => b.pct - a.pct);
+      h += `<article class="study"><header><h3>${esc(label)}</h3><span class="badge">${list.length} result${list.length > 1 ? "s" : ""}</span></header>${arLine(label, 4)}`;
+      list.forEach(r => {
+        const s = STUDIES[r.s];
+        h += `<div class="bar"><span class="lab"><b>${esc(placeById[r.p].name)}</b> · ${citeLink(r.s)}${badges(r.s)}${r.a !== label ? ` <span class="gen">(${esc(r.a)})</span>` : ""}</span><span class="pct">${r.pct}%</span>
+          <span class="track"><span class="fill" style="width:${Math.min(100, r.pct)}%;display:block"></span></span>
+          <span class="den">${esc(r.pop)}, n = ${r.n} · ${esc(r.test)} · Denominator: ${esc(r.den)}</span>
+          ${r.note || s.flag ? `<details class="more"><summary>More from this study</summary>${r.note ? esc(r.note) : ""}${s.flag ? ` <span class="gen">Caution: ${esc(s.flag)}</span>` : ""}</details>` : ""}</div>`;
+      });
+      h += "</article>";
+    });
+    return h;
+  }
   function renderSens(sens) {
     if (!sens.length) return `<p class="sub">No published sensitization data for this selection.</p>`;
+    if (multi()) return renderSensByAllergen(sens);
     let h = `<div class="caveat"><b>Do not compare bars between cards.</b> Each study used its own patients, test and denominator (all patients tested, or only those who reacted). The denominator is printed under each bar.</div>`;
     const groups = {};
     sens.forEach(r => { const k = r.s + "|" + r.p + "|" + r.pop; (groups[k] = groups[k] || []).push(r); });
@@ -379,7 +453,7 @@
       <p class="sub">Local names vary from place to place, and one name can cover several plants (for example حمض covers many salt-bushes). Check the species before you rely on a local name.</p>
       <input class="search" id="nmSearch" type="search" placeholder="Filter by scientific or Arabic name" aria-label="Filter names">
       <ul class="slist" id="nmList">${rows.map(n => `<li><div class="t">${esc(n.sci)}${n.ar ? ` — <span lang="ar" dir="rtl" class="arw">${esc(n.ar)}</span>` : ""}</div>
-        ${n.local.length ? `<ul class="loc">${n.local.map(l => `<li><span lang="ar" dir="rtl" class="arw">${esc(l.ar || "")}</span>${l.lat ? ` <i>${esc(l.lat)}</i>` : ""} · ${esc(l.where)} · ${srcLink(l.src)}${l.note ? ` <span class="gen">${esc(l.note)}</span>` : ""}</li>`).join("")}</ul>` : `<div class="j">No published local name found yet.</div>`}</li>`).join("")}</ul>
+        ${n.local.length ? `<ul class="loc">${n.local.map(l => `<li><span lang="ar" dir="rtl" class="arw">${esc(l.ar || "")}</span>${l.lat ? ` <i>${esc(l.lat)}</i>` : ""} · ${esc(l.where)} · ${srcLink(l.src, l.url)}${l.note ? ` <span class="gen">${esc(l.note)}</span>` : ""}</li>`).join("")}</ul>` : `<div class="j">No published local name found yet.</div>`}</li>`).join("")}</ul>
       <h2>Sources of names</h2>
       <ul>${Object.values(NSRC).map(s => `<li><a href="${s.url}" target="_blank" rel="noopener">${esc(s.cite)}</a> — ${esc(s.by)}</li>`).join("")}</ul>`;
     $("#nmSearch").addEventListener("input", e => {
@@ -429,11 +503,12 @@
       if (!(state.kind === "place" && state.id === parts[1])) state.scope = "city";
       state.kind = "place"; state.id = parts[1];
     } else if (page === "zone" && zoneById[parts[1]]) { state.kind = "zone"; state.id = parts[1]; }
+    else if (page === "country" && COUNTRY[parts[1]]) { state.kind = "country"; state.id = parts[1]; }
     Object.entries(views).forEach(([k, el]) => { el.hidden = k !== nav; });
     document.querySelectorAll("[data-nav]").forEach(a => a.classList.toggle("on", a.dataset.nav === nav));
     if (nav === "map") {
       syncPickers(); updateMarkers(); renderPanel();
-      document.title = (state.kind === "place" ? placeById[state.id].name : zoneById[state.id].name) + " · Gulf Allergen Calendar";
+      document.title = (state.kind === "place" ? placeById[state.id].name : state.kind === "zone" ? zoneById[state.id].name : COUNTRY[state.id].name) + " · Gulf Allergen Calendar";
     } else {
       document.title = ({ sources: "Sources", names: "Arabic names", about: "About" }[nav]) + " · Gulf Allergen Calendar";
       window.scrollTo(0, 0);
@@ -450,7 +525,7 @@
       e.preventDefault();
       if (state.tab !== "seasons") { state.tab = "seasons"; renderPanel(); }
       const d = document.getElementById(t.dataset.open);
-      if (d) { d.open = true; d.scrollIntoView({ behavior: "smooth", block: "center" }); }
+      if (d) { const pc = d.parentElement && d.parentElement.closest("details.pcard"); if (pc) pc.open = true; d.open = true; d.scrollIntoView({ behavior: "smooth", block: "center" }); }
     }
   });
 

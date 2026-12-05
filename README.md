@@ -4,6 +4,7 @@ A quick reference for allergy practitioners in Saudi Arabia and the Gulf. It sho
 
 ## Features
 
+- Opens on all of Saudi Arabia. Zone and country views group records by plant, so each plant appears once with a combined monthly strip; tap it to see each city and study.
 - A map of Saudi Arabia and the Gulf states drawn from real province outlines, with each zone coloured where it lies. Choose a city, or a zone of places with a similar environment.
 - Arabic and local plant names, each local name tied to the published source that prints it (`#/names`).
 - **High in [month]**: the allergens that a study reports at a high or peak level in the month you choose.
