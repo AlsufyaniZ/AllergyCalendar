@@ -235,6 +235,30 @@
   }
   /* ---------- month heat ---------- */
   const HEAT = ["#fbf3dc", "#f6d58e", "#eea64c", "#d9692b", "#a93a1f"];
+  /* (i) beside each plant: a card with its names, family, cross-reactivity and what the site holds on it */
+  function infoBtn(text) {
+    if (!namesFor(text).length) return "";
+    return `<button type="button" class="pinfo" data-info="${esc(text)}" aria-label="About ${esc(text)}" title="About this plant">i</button>`;
+  }
+  function plantInfoHTML(text) {
+    const ns = namesFor(text);
+    let h = `<div class="pdh"><h2>${esc(text)}</h2><button type="button" class="pdx" data-pdclose aria-label="Close">×</button></div><div class="pdb">`;
+    ns.forEach(n => {
+      const famId = FAMILY[n.id], fam = famId && famId !== n.id ? NAMES.find(x => x.id === famId) : null;
+      const seasons = rowsForPlant(n.id).length;
+      const sens = SENS.filter(r => namesFor(r.a).some(x => x.id === n.id)).length;
+      h += `<section class="pds"><h3>${esc(n.sci)}</h3>`;
+      if (n.ar) h += `<p class="pdar"><span lang="ar" dir="rtl">${esc(n.ar)}</span> <span class="gen">general Arabic name</span></p>`;
+      if (n.local.length) h += `<p class="pdl">Local names</p><ul class="pdlist">${n.local.map(l => `<li><span lang="ar" dir="rtl" class="arw">${esc(l.ar || "")}</span>${l.lat ? ` <i>${esc(l.lat)}</i>` : ""} · ${esc(l.where)} · ${srcLink(l.src, l.url)}</li>`).join("")}</ul>`;
+      if (fam) h += `<p><span class="pdk">Family</span> ${esc(fam.sci)}</p>`;
+      h += `<p class="pdn"><span><b>${seasons}</b> season record${seasons === 1 ? "" : "s"}</span><span><b>${sens}</b> sensitization result${sens === 1 ? "" : "s"}</span></p>`;
+      const cr = crossFor([n.id]);
+      if (cr.length) h += `<p class="pdl">Cross-reactivity</p>` + cr.map(c => `<div class="pdc"><b>${esc(c.title)}</b><p>${esc(c.text)}</p></div>`).join("");
+      if (NAMES.some(x => x.id === n.id)) h += `<a class="pagelink pdgo" href="#/plant/${n.id}" data-pdclose>Open the full allergen page →</a>`;
+      h += `</section>`;
+    });
+    return h + `</div>`;
+  }
   function rowsForPlant(id) { return SEASONS.filter(r => namesFor(r.t).some(n => n.id === id)); }
   function zoneHeat(zid, m) {
     const pids = new Set(placesInZone(zid).map(p => p.id));
@@ -475,7 +499,10 @@
     return h;
   }
 
+  let lastPanelSig = "";
+  const panelSig = () => [state.kind, state.id, state.tab, state.scope, state.month, state.mapMode].join("|");
   function renderPanel() {
+    lastPanelSig = panelSig();
     const panel = $("#panel");
     if (state.kind === "plant") { panel.innerHTML = renderPlantPage(); return; }
     const zone = zoneById[currentZone()] || null;
@@ -579,7 +606,7 @@
       }).join("") + "</div>";
     }
     return `<details class="row pcard"><summary>
-      <div class="rl"><span class="tx">${esc(label)}</span><span class="meta">${list.length} records · ${places.length} place${places.length > 1 ? "s" : ""} ▾</span></div>
+      <div class="rl"><span class="tx">${esc(label)}${infoBtn(label)}</span><span class="meta">${list.length} records · ${places.length} place${places.length > 1 ? "s" : ""} ▾</span></div>
       ${arLine(label)}${strip}
       <div class="combonote">${withMonths.length ? "Combined: highest level any study reports for each month. " : ""}${esc(places.join(", "))}</div></summary>
       <div class="subrows">${list.map(r => renderRow(r, g, true)).join("")}
@@ -604,7 +631,7 @@
       body = `<div class="textonly">${esc(r.pk)}</div>`;
     }
     return `<details class="row" id="${r.id}"><summary>
-      <div class="rl"><span class="tx">${esc(sub ? placeNames : r.t)}</span><span class="meta">${sub ? `<span class="subtx">${esc(r.t)}</span> · ` : ""}${esc(where)}${esc(s.cite)}${badges(r.s)}</span></div>
+      <div class="rl"><span class="tx">${esc(sub ? placeNames : r.t)}${sub ? "" : infoBtn(r.t)}</span><span class="meta">${sub ? `<span class="subtx">${esc(r.t)}</span> · ` : ""}${esc(where)}${esc(s.cite)}${badges(r.s)}</span></div>
       ${sub ? "" : arLine(r.t)}${body}</summary>
       <div class="detail">
         <dl>
@@ -763,11 +790,12 @@
     document.querySelectorAll("[data-nav]").forEach(a => a.classList.toggle("on", a.dataset.nav === nav));
     if (nav === "map") {
       if (state.kind !== "plant" && page !== "") { /* keep chosen map mode */ }
-      syncPickers(); updateMarkers(); renderPanel();
+      syncPickers(); updateMarkers();
+      if (panelSig() !== lastPanelSig || !$("#panel").childElementCount) renderPanel();
       document.title = (state.kind === "place" ? placeById[state.id].name : state.kind === "zone" ? zoneById[state.id].name : state.kind === "plant" ? plantName(state.id) : COUNTRY[state.id].name) + " · Gulf Allergen Calendar";
     } else {
       document.title = ({ sources: "Sources", names: "Arabic names", about: "About" }[nav]) + " · Gulf Allergen Calendar";
-      window.scrollTo(0, 0);
+      window.scrollTo(0, 0); const mn = $("main"); if (mn) mn.scrollTop = 0;
     }
   }
 
@@ -788,8 +816,16 @@
     if (m === state.month) return;
     stopPlay(); keepPanel(() => setMonth(m));
   }, true);
+  const pdlg = document.createElement("dialog"); pdlg.className = "pdlg"; pdlg.setAttribute("aria-label", "Plant details"); document.body.appendChild(pdlg);
+  document.addEventListener("click", e => {
+    const b = e.target.closest && e.target.closest(".pinfo");
+    if (b) { e.preventDefault(); e.stopPropagation(); hideTip(); pdlg.innerHTML = plantInfoHTML(b.dataset.info); pdlg.showModal(); return; }
+    if (e.target === pdlg) { pdlg.close(); return; }
+    const x = e.target.closest && e.target.closest("[data-pdclose]");
+    if (x && pdlg.open) { if (x.tagName !== "A") e.preventDefault(); pdlg.close(); }
+  }, true);
   const tip = document.createElement("div"); tip.className = "ctip"; tip.setAttribute("role", "tooltip"); tip.hidden = true; document.body.appendChild(tip);
-  function hideTip() { tip.hidden = true; }
+  function hideTip() { if (!tip.hidden) tip.hidden = true; }
   document.addEventListener("pointerover", e => {
     const c = e.target.closest && e.target.closest("[data-tip]");
     if (!c || e.pointerType === "touch") { if (!c) hideTip(); return; }

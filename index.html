@@ -7,7 +7,8 @@
 <meta name="description" content="Pollen, mould-spore and sensitization data for Saudi Arabia and the Gulf, drawn only from published studies. A quick reference for allergy practitioners.">
 <meta name="theme-color" content="#1f3a34">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%231f3a34'/%3E%3Cg fill='%23f2c14e'%3E%3Ccircle cx='16' cy='9' r='3'/%3E%3Ccircle cx='22.5' cy='13' r='3'/%3E%3Ccircle cx='20' cy='21' r='3'/%3E%3Ccircle cx='12' cy='21' r='3'/%3E%3Ccircle cx='9.5' cy='13' r='3'/%3E%3C/g%3E%3Ccircle cx='16' cy='16' r='3' fill='%23fff'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/style.css?v=d670fd07">
+
 
 
 
@@ -130,10 +131,39 @@ a{color:var(--accent-link)}
 :root[data-theme=dark] :is(.footlinks a,.report){color:#e3b45c}
 :root[data-theme=dark] .heatkey .hk-na,:root[data-theme=dark] .zchip.nodatakey i{background:repeating-linear-gradient(45deg,#1c2623 0 3px,#2c3833 3px 5px);border-color:#2c3833}
 :root[data-theme=dark] .heatkey i{border-color:rgba(255,255,255,.12)}
+
+/* tabs: scroll sideways only, never up and down */
+.tabs{overflow-x:auto;overflow-y:hidden;overscroll-behavior:contain;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}
+/* long lists: let the browser skip rows that are off screen */
+#panel details.row,.slist>li,.study{content-visibility:auto;contain-intrinsic-size:auto 96px}
+/* (i) plant details */
+.pinfo{all:unset;box-sizing:border-box;display:inline-grid;place-items:center;width:20px;height:20px;margin-inline-start:7px;border-radius:50%;
+  border:1.5px solid var(--tool);color:var(--tool);font:700 12px/1 Georgia,serif;font-style:italic;cursor:pointer;vertical-align:2px;flex:none}
+.pinfo:hover{background:var(--tool);color:#fff}.pinfo:focus-visible{outline:2px solid var(--tool);outline-offset:2px}
+:root[data-theme=dark] .pinfo{border-color:#5fd49a;color:#5fd49a}:root[data-theme=dark] .pinfo:hover{background:#5fd49a;color:#0a1310}
+.pdlg{width:min(560px,calc(100vw - 24px));max-height:min(82vh,760px);padding:0;border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--ink);box-shadow:0 30px 60px -20px rgba(0,0,0,.45)}
+.pdlg::backdrop{background:rgba(6,14,11,.55)}
+.pdh{position:sticky;top:0;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:18px 20px 12px;background:var(--card);border-bottom:1px solid var(--line)}
+.pdh h2{margin:0;font:800 20px/1.25 "Red Hat Display",system-ui,-apple-system,"Segoe UI",sans-serif}
+.pdx{all:unset;cursor:pointer;width:34px;height:34px;display:grid;place-items:center;border-radius:50%;font-size:22px;color:var(--ink-2);flex:none}.pdx:hover{background:var(--cell)}
+.pdb{padding:6px 20px 20px;overflow:auto}
+.pds{padding:12px 0;border-bottom:1px dashed var(--line)}.pds:last-child{border-bottom:0}
+.pds h3{margin:0 0 6px;font:700 16px/1.3 "Red Hat Display",system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--tool)}
+:root[data-theme=dark] .pds h3{color:#5fd49a}
+.pds p{margin:6px 0;font-size:14px;color:var(--ink-2)}
+.pdar span[lang]{font-size:17px;color:var(--ink)}
+.pdl{font-weight:700;color:var(--ink)!important;margin-top:12px!important}
+.pdk{display:inline-block;min-width:60px;font-weight:600;color:var(--ink)}
+.pdlist{margin:4px 0 0;padding-inline-start:18px;font-size:14px;color:var(--ink-2)}.pdlist li{margin:3px 0}
+.pdn{display:flex;gap:16px;flex-wrap:wrap}.pdn b{color:var(--ink);font:800 16px "Red Hat Display",system-ui,-apple-system,"Segoe UI",sans-serif}
+.pdc{background:var(--cell);border-radius:10px;padding:9px 12px;margin:6px 0}.pdc b{font-size:13.5px;color:var(--ink)}.pdc p{margin:4px 0 0;font-size:13.5px}
+.pdgo{margin:10px 0 0!important}
+@media(max-width:600px){.pdlg{width:100%;max-width:100%;margin:auto 0 0;border-radius:18px 18px 0 0;max-height:88vh}}
 </style><!--/hub:head-->
 </head>
 <body>
 <!--hub:bar--><div class="hb-bar" role="navigation" aria-label="Allergy/Immunology Hub"><div class="hb-in"><a class="hb-home" href="https://alsufyaniz.github.io/hub/"><i></i>Allergy/Immunology Hub</a><div class="hb-nav"><a href="https://alsufyaniz.github.io/IUIS/" style="--hc:#8b97ff"><b></b>IEI Finder</a><a href="https://alsufyaniz.github.io/lab/" style="--hc:#3cc6cf"><b></b>Lab Values</a><a href="https://alsufyaniz.github.io/AllergyCalendar/" style="--hc:#4fd18f" aria-current="page"><b></b>Allergen Calendar</a><a href="https://alsufyaniz.github.io/biologicals/" style="--hc:#f2a172"><b></b>Biologics Dosing</a><a href="https://alsufyaniz.github.io/AI/" style="--hc:#ff4d8d"><b></b>Progress Note</a></div><button class="hb-theme" type="button" aria-label="Switch light or dark theme"><svg class="hb-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg class="hb-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><span class="hb-tl">Dark</span></button></div></div><script>{const n=document.querySelector(".hb-nav"),a=n&&n.querySelector("[aria-current]");if(a&&n.scrollWidth>n.clientWidth)n.scrollLeft=a.offsetLeft-(n.clientWidth-a.offsetWidth)/2;const r=document.documentElement,b=document.querySelector(".hb-theme"),l=b.querySelector(".hb-tl");const show=()=>{const d=r.getAttribute("data-theme")==="dark";l.textContent=d?"Light":"Dark";b.setAttribute("aria-label",d?"Switch to light theme":"Switch to dark theme")};show();b.addEventListener("click",()=>{const t=r.getAttribute("data-theme")==="dark"?"light":"dark";r.setAttribute("data-theme",t);r.style.colorScheme=t;try{localStorage.setItem("hub-theme",t)}catch(e){}show();window.dispatchEvent(new CustomEvent("hubtheme",{detail:t}))})}</script><!--/hub:bar-->
+
 
 
 
@@ -179,11 +209,12 @@ a{color:var(--accent-link)}
   <span class="footlinks"><a href="https://github.com/AlsufyaniZ/AllergyCalendar/issues/new?template=correction.yml" target="_blank" rel="noopener">⚑ Report an error</a> · <a href="https://github.com/AlsufyaniZ/AllergyCalendar/issues/new?template=addition.yml" target="_blank" rel="noopener">＋ Suggest a study or name</a></span>
 </footer>
 
-<script src="data/data.js"></script>
-<script src="data/names.js"></script>
-<script src="data/geo.js"></script>
-<script src="data/cross.js"></script>
-<script src="js/app.js"></script>
+<script src="data/data.js?v=ca75fea5"></script>
+<script src="data/names.js?v=cb27ebad"></script>
+<script src="data/geo.js?v=2cbd7318"></script>
+<script src="data/cross.js?v=4e8f0c89"></script>
+<script src="js/app.js?v=1de39855"></script>
+
 
 
 
