@@ -161,7 +161,7 @@
   const multi = () => state.kind !== "place" || state.scope === "zone";
 
   /* ---------- map (real outlines, schematic zones) ---------- */
-  const G = window.GEO;
+  const G = window.GEO || null; /* only needed to rebuild the map; the page ships it pre-drawn */
   const P = (lon, lat) => [((lon - G.lon0) * G.c * G.k), ((G.lat0 - lat) * G.k)];
   const poly = pts => "M" + pts.map(([lo, la]) => P(lo, la).map(n => n.toFixed(1)).join(",")).join("L") + "Z";
   // Zones are built from real provinces. Two zones split a province, so they are drawn
@@ -171,7 +171,7 @@
     westhigh: ["SA-02"],
     gulf: ["SA-04", "KW-JA", "KW-AH", "KW-MU", "KW-HA", "KW-KU", "KW-FA", "BH-13", "BH-14", "BH-15", "BH-16", "BH-17",
            "QA-RA", "QA-WA", "QA-DA", "QA-ZA", "QA-KH", "QA-MS", "QA-US", "AE-AZ", "AE-DU", "AE-SH", "AE-AJ", "AE-UQ", "AE-RK"],
-    oman: Object.keys(G.regions).filter(k => k.startsWith("OM-"))
+    oman: G ? Object.keys(G.regions).filter(k => k.startsWith("OM-")) : []
   };
   const ZCUT = {
     redsea:    { within: "SA-02", pts: [[37.8,24.6],[39.6,23.7],[39.9,22.4],[40.05,21.75],[39.95,21.0],[40.5,20.3],[41.4,19.1],[40.6,18.6],[37.5,22.5]] },
@@ -188,6 +188,14 @@
   function initMap() {
     const el = $("#map");
     el.className = "geomap";
+    const slot = el.querySelector(".mapslot");
+    if (slot) {   /* map drawn at build time (kit/prerender_cal.py): the outlines arrive after the panel, so the page answers at once */
+      bindMap(el);
+      const put = () => requestAnimationFrame(() => { slot.outerHTML = window.MAP_SVG; paintMap(); updateMarkers(); });
+      if (window.MAP_SVG) put();
+      else { const sc = document.createElement("script"); sc.src = el.dataset.src; sc.async = true; sc.onload = put; document.head.appendChild(sc); }
+      return;
+    }
     const R = G.regions;
     const regionZone = {};
     Object.entries(ZREG).forEach(([z, list]) => list.forEach(code => { regionZone[code] = z; }));
@@ -231,6 +239,9 @@
     <div class="heatkey" id="heatKey"></div>`;
     svg += `<div class="zlegend">${ZONES.map(z => `<button class="zchip" data-z="${z.id}" style="--zc:${z.color}"><i></i><span>${esc(z.name)}</span><span class="ar" lang="ar">${esc(z.ar)}</span></button>`).join("")}<span class="zchip nodatakey"><i></i>No published data</span></div>`;
     el.innerHTML = svg;
+    bindMap(el);
+  }
+  function bindMap(el) {
     const act = e => {
       const pt = e.target.closest(".pt"), zn = e.target.closest("[data-z]");
       if (pt) { go("#/place/" + pt.dataset.p); scrollPanelOnMobile(); }
@@ -499,6 +510,17 @@
     return h;
   }
 
+  /* rows keep their opened part out of the page until someone opens them: far less to lay out on first view */
+  let LAZY = new Map(), lazyN = 0;
+  const lazy = fn => { const k = "z" + (++lazyN); LAZY.set(k, fn); return k; };
+  document.addEventListener("toggle", e => {
+    const d = e.target;
+    if (!(d instanceof HTMLDetailsElement) || !d.open) return;
+    const slot = d.querySelector(":scope > [data-lazy]");
+    if (!slot) return;
+    const fn = LAZY.get(slot.dataset.lazy); slot.removeAttribute("data-lazy");
+    if (fn) slot.innerHTML = fn();
+  }, true);
   let lastPanelSig = "";
   const panelSig = () => [state.kind, state.id, state.tab, state.scope, state.month, state.mapMode].join("|");
   const DISCLAIMER = `<p class="disclaimer">Reference tool built from studies published 1989–2025. It does not replace local testing or clinical judgement.</p>`;
@@ -507,6 +529,7 @@
     $("#panel").insertAdjacentHTML("beforeend", DISCLAIMER);
   }
   function renderPanelInner() {
+    LAZY = new Map();
     lastPanelSig = panelSig();
     const panel = $("#panel");
     if (state.kind === "plant") { panel.innerHTML = renderPlantPage(); return; }
@@ -614,8 +637,8 @@
       <div class="rl"><span class="tx">${esc(label)}${infoBtn(label)}</span><span class="meta">${list.length} records · ${places.length} place${places.length > 1 ? "s" : ""} ▾</span></div>
       ${arLine(label)}${strip}
       <div class="combonote">${withMonths.length ? "Combined: highest level any study reports for each month. " : ""}${esc(places.join(", "))}</div></summary>
-      <div class="subrows">${list.map(r => renderRow(r, g, true)).join("")}
-        ${NAMES.some(n => n.id === plantKey(list[0].t)) ? `<a class="pagelink" href="#/plant/${plantKey(list[0].t)}">Open the full allergen page (sensitization, cross-reactivity, names) →</a>` : ""}</div></details>`;
+      <div class="subrows" data-lazy="${lazy(() => list.map(r => renderRow(r, g, true)).join("") +
+        (NAMES.some(n => n.id === plantKey(list[0].t)) ? `<a class="pagelink" href="#/plant/${plantKey(list[0].t)}">Open the full allergen page (sensitization, cross-reactivity, names) →</a>` : ""))}"></div></details>`;
   }
 
   function renderRow(r, g, sub) {
@@ -638,7 +661,7 @@
     return `<details class="row" id="${r.id}"><summary>
       <div class="rl"><span class="tx">${esc(sub ? placeNames : r.t)}${sub ? "" : infoBtn(r.t)}</span><span class="meta">${sub ? `<span class="subtx">${esc(r.t)}</span> · ` : ""}${esc(where)}${esc(s.cite)}${badges(r.s)}</span></div>
       ${sub ? "" : arLine(r.t)}${body}</summary>
-      <div class="detail">
+      <div class="detail" data-lazy="${lazy(() => `
         <dl>
           ${namesFor(r.t).length ? `<dt>Arabic names</dt><dd>${arDetail(r.t)}</dd>` : ""}
           <dt>Measure</dt><dd>${esc(r.m)}${r.m === "Class" ? " (+ 1–10, ++ 11–25, +++ 26–50, ++++ &gt;50 grains/m³)" : ""}</dd>
@@ -651,7 +674,7 @@
           ${crossFor(namesFor(r.t).map(x => x.id)).length ? `<dt>Cross-reactivity</dt><dd>${crossFor(namesFor(r.t).map(x => x.id)).map(c => `<a href="#/plant/${c.ids.find(i => namesFor(r.t).some(x => x.id === i))}/cross">${esc(c.title)}</a>`).join("<br>")}</dd>` : ""}
         </dl>
         <div class="reportline">${reportLink(`${r.t} — ${r.p.map(x => placeById[x].name).join(", ")} — ${s.cite}`, "correction", "Report a problem with this record")}</div>
-      </div></details>`;
+`)}"></div></details>`;
   }
 
   function renderSensByAllergen(sens) {
